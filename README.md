@@ -27,4 +27,4 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests, `expo-doctor` and a
 - `src/app/`: Expo Router routes. M0 has only the render lab.
 - `assets/fonts/`: bundled OFL fonts, each with its licence.
 
-Device validation for M0 follows `docs/features/M0-device-checklist.md`.
+Native builds and device validation for M0 follow `docs/guides/M0-native-build-and-device-testing.md` and `docs/features/M0-device-checklist.md`. Machine roles are in `docs/WORKFLOW.md`.

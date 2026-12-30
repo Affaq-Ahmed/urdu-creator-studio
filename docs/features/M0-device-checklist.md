@@ -4,20 +4,15 @@ Gate 0 passes only when every row below is recorded for each device class, with 
 
 Device classes (PRD AC10): lower-mid-range Android, modern Android, physical iPhone. An untested class stays **unverified**; don't claim readiness for it.
 
-## 0. Prerequisites (human)
-- **App identifiers.** Set `ios.bundleIdentifier` and `android.package` in `app.json` before any EAS or physical-device build. This is a product decision; see PROGRESS blockers.
-- **Android:** either install the Android SDK (Android Studio), export `ANDROID_HOME` and enable USB debugging, or use an Expo account for EAS cloud builds.
-- **iOS:** an Apple developer team selected for signing in Xcode, and an iPhone in Developer Mode.
+## 0. Prerequisites and builds
+Build steps, toolchain versions, temporary local identifiers and evidence hand-off are in `docs/guides/M0-native-build-and-device-testing.md`. Summary:
+- **App identifiers:** use only the temporary local identifiers from the guide. Permanent identifiers are an undecided product decision; never commit them.
+- **Android:** built on the junior developer's laptop (Android SDK, `adb`) and tested on the owner's physical Android phone. No Android SDK or emulators on the owner's Mac.
+- **iOS:** built on a Mac with Xcode and a signing team, and tested on the junior developer's physical iPhone.
+- **EAS builds** are not used during M0.
 
-## 1. Build and launch the development build
-Run from the repo root on branch `feature/m0-urdu-rendering-spike`:
-
-| Target | Commands |
-|---|---|
-| Android, local SDK | `npm ci && npx expo run:android --device` |
-| Android, EAS | `npm ci && eas login && eas build --profile development --platform android`, install the APK, then `npx expo start --dev-client` |
-| iPhone | `npm ci && npx expo run:ios --device` (pick the connected iPhone) |
-| Release-like build (memory/perf) | Android: `npx expo run:android --variant release --device`; iOS: `npx expo run:ios --configuration Release --device` |
+## 1. Build to test
+Use the **release acceptance build** from the guide for D1–D13 (standalone; required for D11/D12 timing and memory). Use the debug dev-client build only for debugging.
 
 The app opens directly on **M0 Urdu render lab**.
 

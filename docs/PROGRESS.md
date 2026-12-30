@@ -1,23 +1,22 @@
 # Project state
 
 - Current milestone: M0 Urdu typography and export proof (`docs/features/M0-urdu-rendering-spike.md`).
-- Status: **BLOCKED: DEVICE VALIDATION**. Implementation and automated gates are complete; Gate 0 is **not** passed. No physical-device evidence exists.
-- Next action (human): resolve blockers 1–3, then run `docs/features/M0-device-checklist.md` on lower-mid Android, modern Android and a physical iPhone, and record the evidence here. In parallel: Codex independent review (handoff below).
-- Verified checks (2026-12-30, branch `feature/m0-urdu-rendering-spike`): `npm run check` (lint, typecheck, 34/34 Jest tests on CanvasKit, expo-doctor 20/20) exit 0; `npx expo export --platform android --platform ios` exit 0.
-- Not verified: native compile of the dev build (iOS simulator build aborted with ENOSPC during `pod install`; no Android SDK); CI workflow (not pushed, so never run on GitHub); all device checks D1–D13.
-- Active blockers:
-  1. **App identifiers (product decision).** `ios.bundleIdentifier` / `android.package` are unset. Prebuild proposed `com.sheharyarajmal.urdu-creator-studio`; it was not committed. Needed for EAS and physical-device builds.
-  2. **Disk space.** The dev Mac's data volume is 100% full (about 1.3 GB free). An iOS build needs several GB.
-  3. **Android toolchain or devices.** No Android SDK/`adb`; no physical devices connected. Alternative: EAS cloud build (needs an Expo account login).
-- Last commit / branch: see `git log`; M0 on `feature/m0-urdu-rendering-spike` (base `main` 2b9e625). Not pushed.
+- Status: **BLOCKED: DEVICE VALIDATION**. Implementation and automated gates are complete; Gate 0 is **not** passed. No physical-device evidence exists. Don't merge or start M1.
+- Next actions:
+  1. Codex: independent review using `docs/reviews/M0-handoff.md`; findings to `docs/reviews/M0.md`.
+  2. Junior developer: native builds and D1–D13 evidence per `docs/guides/M0-native-build-and-device-testing.md` and `docs/features/M0-device-checklist.md`, on the owner's Android phone and the junior's iPhone.
+  3. Owner: record the returned evidence here; Claude fixes any review blockers or device failures.
+- Environment (2026-12-30, see `docs/WORKFLOW.md`): the owner's Mac does implementation, automated checks and the iOS simulator when required (no Android SDK or emulators). The owner's Android phone does Android acceptance. The junior's laptop does the Android SDK, native builds and debugging. The junior's iPhone does iOS acceptance. EAS builds and permanent app identifiers are deferred; builds use the guide's temporary local identifiers, never committed. The owner resolved the disk-space problem manually.
+- Verified checks (owner's Mac, `9ac5b0c`): `npm run check` exit 0 (lint, typecheck, 34/34 Jest tests on CanvasKit, expo-doctor 20/20); `npx expo export --platform android --platform ios` exit 0.
+- Not verified: a native compile of the dev build on any platform (the earlier iOS simulator attempt aborted with ENOSPC and, by owner instruction, has not been re-run); the CI workflow on GitHub (not pushed); device checks D1–D13 on any device.
+- Open items (owner decisions; they don't reduce the criteria):
+  1. **iOS device build host.** A physical iPhone build needs macOS and Xcode. If the junior's laptop isn't a Mac, assign a Mac for that build.
+  2. **Second Android device class.** The checklist and PRD AC10 name lower-mid and modern Android; one Android phone is assigned. The other class stays unverified until a device is assigned.
+  3. **Permanent app identifiers** (`ios.bundleIdentifier`, `android.package`): deferred; required before EAS or store builds, not for M0 local builds.
+- Last commit / branch: see `git log`; M0 on `feature/m0-urdu-rendering-spike` (base `main` 2b9e625, implementation `7b820e0..9ac5b0c`, later commits are docs only). Not pushed, not merged.
 
-## M0 review handoff (Codex, `review-feature M0`)
-- Base/head: `main` (2b9e625) .. `feature/m0-urdu-rendering-spike` HEAD.
-- Acceptance: M0 brief criteria plus PRD §4 export contract and §5 typography. Review focus: rendering/export correctness, preview/export parity, native permissions (`app.json` plugins and blocked permissions), media I/O error handling, memory (downsample in `src/media/compositionSize.ts`; disposal in `src/rendering/exportImage.ts`).
-- Changed areas: `src/rendering/*` (scene, fonts, layout, drawScene, exportImage), `src/media/*`, `src/features/export/saveShare.ts`, `src/app/*` (lab), `app.json`, `jest.config.js`, `tsconfig.json`, `.github/workflows/ci.yml`, `eas.json`, `assets/fonts/*`.
-- Commands: `npm ci && npm run check && npx expo export --platform android --platform ios --output-dir dist`.
-- Known risks: native GPU offscreen encode (`makeImageSnapshot().encodeToBytes`) is only proven on CanvasKit; native font fallback beyond the two bundled fonts (e.g. emoji) uses system fonts; `ImageManipulator` may decode very large originals at full size before resizing (D12).
-- Plan and rulings: `docs/superpowers/plans/2026-12-30-m0-urdu-rendering-spike.md`.
+## M0 review handoff
+See `docs/reviews/M0-handoff.md`: base and commits, acceptance-criteria status, verification results, review focus, known limitations, deferred issues and rulings.
 
 ## Evidence log
 | Date | Milestone | Command or device | Result / evidence |
@@ -33,6 +32,7 @@
 | 2026-12-30 | M0 | `npx expo export --platform android --platform ios` | exit 0; Hermes bundles android 4.5 MB, ios 4.3 MB; fonts bundled |
 | 2026-12-30 | M0 | `npx expo run:ios` on iOS 27.1 simulator ("iPhone Duo") | NOT VERIFIED: aborted during `pod install` with ENOSPC (disk full). Simulator results would not be device evidence anyway |
 | 2026-12-30 | M0 | dependencies | SDK-pinned via `npx expo install`: @shopify/react-native-skia 2.14.0, expo-image-picker ~58.0.10, expo-image-manipulator ~58.0.16, expo-media-library ~58.0.15, expo-sharing ~58.0.25, expo-file-system ~58.0.18, expo-dev-client ~58.0.23, expo-asset ~58.0.21; dev: jest ~30.5.2, jest-expo ~58.0.18, @types/jest, @types/node. Fonts: Noto Nastaliq Urdu (sha256 98a4787f…), Noto Sans (bfb7bb69…), both OFL 1.1 from google/fonts |
+| 2026-12-30 | M0 | `npm run check` (re-run at `9ac5b0c` for the review handoff) | exit 0: 4 suites, 34/34 tests, expo-doctor 20/20 |
 
 ## Deferred backlog
 - P1 and future items in PRD; do not implement during V1.0.
