@@ -6,6 +6,8 @@ import { UserFacingError } from '@/errors';
 
 import { compositionSize } from './compositionSize';
 
+const UNKNOWN_SIZE_BOUND = 4096;
+
 export type PickedPhoto = {
   /** App-owned copy in the cache directory; the gallery original is never written. */
   uri: string;
@@ -24,11 +26,23 @@ export async function pickPhoto(): Promise<PickedPhoto | null> {
   });
   if (result.canceled || result.assets.length === 0) return null;
   const asset = result.assets[0];
+  const knownSize = asset.width > 0 && asset.height > 0;
+  const target = knownSize ? compositionSize(asset.width, asset.height) : null;
+  const downsample = target !== null && target.width < asset.width;
+  // Bounded load: large originals are downsampled while decoding, never decoded at full size.
+  // If the picker reports no size, decode within a 4096 px box as a safety bound.
+  const bounds = downsample
+    ? { maxWidth: target.width, maxHeight: target.height }
+    : knownSize
+      ? undefined
+      : { maxWidth: UNKNOWN_SIZE_BOUND, maxHeight: UNKNOWN_SIZE_BOUND };
+
+  let context: ReturnType<typeof ImageManipulator.manipulate> | null = null;
+  let rendered: Awaited<ReturnType<ReturnType<typeof ImageManipulator.manipulate>['renderAsync']>> | null = null;
   try {
-    const target = compositionSize(asset.width, asset.height);
-    const context = ImageManipulator.manipulate(asset.uri);
-    if (target.width !== asset.width) context.resize(target);
-    const rendered = await context.renderAsync();
+    context = ImageManipulator.manipulate(asset.uri, bounds);
+    if (downsample) context.resize(target);
+    rendered = await context.renderAsync();
     const saved = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.95 });
     return {
       uri: saved.uri,
@@ -39,6 +53,9 @@ export async function pickPhoto(): Promise<PickedPhoto | null> {
     };
   } catch (cause) {
     throw new UserFacingError('This photo could not be opened. Try a JPEG or PNG image.', { cause });
+  } finally {
+    rendered?.release();
+    context?.release();
   }
 }
 

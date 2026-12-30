@@ -16,5 +16,16 @@ test('a 50 MP photo is downsampled to a 1920 px short edge with its aspect ratio
 });
 
 test('tall photos are limited on their width (the short edge)', () => {
-  expect(compositionSize(4000, 12000, 1920)).toEqual({ width: 1920, height: 5760 });
+  expect(compositionSize(4000, 12000, 1920, Infinity)).toEqual({ width: 1920, height: 5760 });
+});
+
+test('a 10000x1800 panorama is also capped by total pixels (about 32 MB RGBA), keeping its ratio', () => {
+  const size = compositionSize(10000, 1800);
+  expect(size.width * size.height).toBeLessThanOrEqual(8_000_000);
+  expect(size.width / size.height).toBeCloseTo(10000 / 1800, 2);
+});
+
+test('ordinary photo shapes up to 2:1 are not affected by the pixel cap', () => {
+  expect(compositionSize(3840, 1920)).toEqual({ width: 3840, height: 1920 });
+  expect(compositionSize(1920, 3413)).toEqual({ width: 1920, height: 3413 });
 });

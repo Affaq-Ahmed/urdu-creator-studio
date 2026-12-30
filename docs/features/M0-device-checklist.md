@@ -33,7 +33,7 @@ Record the top meta line (manufacturer, model, OS) for every device.
 | D10 | Share, to WhatsApp or Files | The file arrives and opens |
 | D11 | 10x export, with a photo set | Completes without a crash; record avg/max ms (target < 3000 ms, unmeasured PRD target) |
 | D12 | Memory (Android, representative low-mid device, release build) | Record peak memory before and after D11, e.g. `adb shell dumpsys meminfo <android.package>` or the Android Studio profiler. No OOM; memory returns near baseline |
-| D13 | Deny the photo-save permission, then Save to gallery | The message "Allow photo access in Settings…" is shown; no crash; the export file still exists |
+| D13 | Save-permission behaviour, by platform/API level (record the Android API level) | **iOS:** deny the "add photos" prompt (or switch it off in Settings), then Save to gallery: the message "Allow photo access in Settings…" is shown, no crash, and the export file still exists. **Android 13+ (API 33+):** no save prompt is expected (add-only MediaStore writes need no permission); Save succeeds without granting broad photo access, and the app never asks for "all photos". **Android 10–12:** record whether a prompt appears; if one does, deny it and expect the message above. **Android ≤ 9:** deny the storage prompt and expect the message above |
 
 ## 3. Evidence
 - Put screenshots of the preview and the saved gallery images for D2–D8, plus D11/D12 numbers, in `docs/evidence/m0/<device-slug>/`. Name files `D<n>-<sample>.png`.

@@ -18,7 +18,9 @@ import {
 } from 'react-native';
 
 import { UserFacingError } from '@/errors';
-import { saveToGallery, shareFile, writeExport } from '@/features/export/saveShare';
+import { File } from 'expo-file-system';
+
+import { discardQuietly, saveToGallery, shareFile, writeExport } from '@/features/export/saveShare';
 import { buildLabScene, type LabDirection } from '@/features/lab/labScene';
 import { loadSkImage, pickPhoto, type PickedPhoto } from '@/media/pickPhoto';
 import { recordScenePicture, type SceneResources } from '@/rendering/drawScene';
@@ -35,7 +37,7 @@ const ALIGNS: TextLayer['align'][] = ['right', 'center', 'left'];
 const FONTS: FontId[] = ['noto-nastaliq-urdu', 'noto-sans'];
 const DIRECTIONS: LabDirection[] = ['auto', 'rtl', 'ltr'];
 
-type LastExport = { uri: string; format: ExportFormat; summary: string };
+type LastExport = { file: File; uri: string; format: ExportFormat; summary: string };
 
 function describeError(error: unknown): string {
   if (error instanceof UserFacingError) return error.message;
@@ -58,8 +60,15 @@ export default function RenderLab() {
   const [error, setError] = useState('');
   const [lastExport, setLastExport] = useState<LastExport | null>(null);
 
-  // Free the native image when it is replaced or the screen unmounts.
-  useEffect(() => () => photo?.image.dispose(), [photo]);
+  // When the photo is replaced or the screen unmounts, free the native image and delete
+  // its app-owned composition copy (never the gallery original).
+  useEffect(
+    () => () => {
+      photo?.image.dispose();
+      if (photo) discardQuietly(new File(photo.info.uri));
+    },
+    [photo],
+  );
 
   const scene: Scene = useMemo(
     () => buildLabScene({ text, fontId, align, direction, hasPhoto: photo !== null }),
@@ -102,7 +111,7 @@ export default function RenderLab() {
     const file = await writeExport(bytes, format);
     const ms = Math.round(performance.now() - start);
     const summary = `${info.format.toUpperCase()} ${info.width}x${info.height}, ${Math.round(bytes.length / 1024)} KB, ${ms} ms`;
-    return { last: { uri: file.uri, format, summary }, ms };
+    return { last: { file, uri: file.uri, format, summary }, ms };
   }
 
   const onExport = (format: ExportFormat) =>
@@ -119,6 +128,8 @@ export default function RenderLab() {
       for (let i = 0; i < 10; i++) {
         const result = await exportOnce(i % 2 ? 'jpeg' : 'png');
         times.push(result.ms);
+        // Stress intermediates are never saved or shared: keep only the final export in cache.
+        if (last) discardQuietly(last.file);
         last = result.last;
         setStatus(`Export ${i + 1}/10: ${result.last.summary}`);
         await nextFrame();
