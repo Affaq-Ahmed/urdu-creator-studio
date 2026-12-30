@@ -1,98 +1,266 @@
+/**
+ * M0 lab: a disposable test screen for Gate 0. It exercises the shared scene renderer
+ * (preview == export), photo import and PNG/JPEG export with save/share. Not the editor.
+ */
+import { Canvas, Group, Picture, useFonts, type SkImage } from '@shopify/react-native-skia';
 import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { UserFacingError } from '@/errors';
+import { saveToGallery, shareFile, writeExport } from '@/features/export/saveShare';
+import { loadSkImage, pickPhoto, type PickedPhoto } from '@/media/pickPhoto';
+import { recordScenePicture, type SceneResources } from '@/rendering/drawScene';
+import { inspectEncoded, renderSceneToBytes, type ExportFormat } from '@/rendering/exportImage';
+import { FONT_SOURCES } from '@/rendering/fontSources';
+import type { FontId } from '@/rendering/fonts';
+import { GOLDEN_STRINGS, POETRY_SAMPLE } from '@/rendering/goldenStrings';
+import { layoutTextLayer } from '@/rendering/layout';
+import { OUTPUT_PRESETS, type Scene, type TextLayer } from '@/rendering/scene';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
+const SAMPLES = [POETRY_SAMPLE, ...GOLDEN_STRINGS];
+const PRESET = '9:16' as const;
+const SIZE = OUTPUT_PRESETS[PRESET];
+const ALIGNS: TextLayer['align'][] = ['right', 'center', 'left'];
+const FONTS: FontId[] = ['noto-nastaliq-urdu', 'noto-sans'];
+
+type LastExport = { uri: string; format: ExportFormat; summary: string };
+
+function describeError(error: unknown): string {
+  if (error instanceof UserFacingError) return error.message;
+  return `Unexpected error: ${error instanceof Error ? error.message : String(error)}`;
+}
+
+const nextFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 16));
+
+export default function RenderLab() {
+  const fonts = useFonts(FONT_SOURCES);
+  const { width: windowWidth } = useWindowDimensions();
+
+  const [text, setText] = useState<string>(SAMPLES[0]);
+  const [fontId, setFontId] = useState<FontId>('noto-nastaliq-urdu');
+  const [align, setAlign] = useState<TextLayer['align']>('center');
+  const [photo, setPhoto] = useState<{ info: PickedPhoto; image: SkImage } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [lastExport, setLastExport] = useState<LastExport | null>(null);
+
+  // Free the native image when it is replaced or the screen unmounts.
+  useEffect(() => () => photo?.image.dispose(), [photo]);
+
+  const scene: Scene = useMemo(
+    () => ({
+      preset: PRESET,
+      backgroundColor: '#1F2937FF',
+      photo: photo ? { fit: 'cover' } : null,
+      textLayers: [
+        {
+          id: 'main',
+          text,
+          fontId,
+          direction: 'rtl',
+          align,
+          color: '#FFFFFFFF',
+          fontSizeRel: 0.06,
+          rect: { x: 0.08, y: 0.3, w: 0.84, h: 0.4 },
+        },
+      ],
+    }),
+    [text, fontId, align, photo],
+  );
+
+  const resources: SceneResources | null = useMemo(
+    () => (fonts ? { fonts, photo: photo?.image ?? null } : null),
+    [fonts, photo],
+  );
+  const picture = useMemo(() => (resources ? recordScenePicture(scene, resources) : null), [scene, resources]);
+  const overflows = useMemo(
+    () => (fonts ? layoutTextLayer(scene.textLayers[0], SIZE, fonts).overflows : false),
+    [scene, fonts],
+  );
+
+  const previewWidth = Math.min(windowWidth - 32, 480);
+  const scale = previewWidth / SIZE.width;
+
+  async function run(label: string, task: () => Promise<string>) {
+    setBusy(true);
+    setError('');
+    setStatus(`${label}…`);
+    await nextFrame(); // let the busy state render before blocking work
+    try {
+      setStatus(await task());
+    } catch (e) {
+      setStatus('');
+      setError(describeError(e));
+    } finally {
+      setBusy(false);
+    }
   }
-  if (Device.isDevice) {
+
+  async function exportOnce(format: ExportFormat): Promise<{ last: LastExport; ms: number }> {
+    if (!resources) throw new UserFacingError('Fonts are still loading.');
+    const start = performance.now();
+    const bytes = renderSceneToBytes(scene, resources, format);
+    const info = inspectEncoded(bytes);
+    const file = await writeExport(bytes, format);
+    const ms = Math.round(performance.now() - start);
+    const summary = `${info.format.toUpperCase()} ${info.width}x${info.height}, ${Math.round(bytes.length / 1024)} KB, ${ms} ms`;
+    return { last: { uri: file.uri, format, summary }, ms };
+  }
+
+  const onExport = (format: ExportFormat) =>
+    run(`Exporting ${format.toUpperCase()}`, async () => {
+      const { last } = await exportOnce(format);
+      setLastExport(last);
+      return `Exported ${last.summary}`;
+    });
+
+  const onStress = () =>
+    run('Running 10 exports', async () => {
+      const times: number[] = [];
+      let last: LastExport | null = null;
+      for (let i = 0; i < 10; i++) {
+        const result = await exportOnce(i % 2 ? 'jpeg' : 'png');
+        times.push(result.ms);
+        last = result.last;
+        setStatus(`Export ${i + 1}/10: ${result.last.summary}`);
+        await nextFrame();
+      }
+      setLastExport(last);
+      const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+      return `10 exports OK. avg ${avg} ms, max ${Math.max(...times)} ms. Last: ${last?.summary}`;
+    });
+
+  const onPick = () =>
+    run('Opening photo', async () => {
+      const picked = await pickPhoto();
+      if (!picked) return 'Photo selection cancelled.';
+      const image = await loadSkImage(picked.uri);
+      setPhoto({ info: picked, image });
+      return `Photo ${picked.originalWidth}x${picked.originalHeight} → composed at ${picked.width}x${picked.height}`;
+    });
+
+  const onSave = () =>
+    run('Saving to gallery', async () => {
+      if (!lastExport) throw new UserFacingError('Export a poster first.');
+      await saveToGallery(lastExport.uri);
+      return `Saved to gallery: ${lastExport.summary}`;
+    });
+
+  const onShare = () =>
+    run('Opening share sheet', async () => {
+      if (!lastExport) throw new UserFacingError('Export a poster first.');
+      await shareFile(lastExport.uri, lastExport.format);
+      return `Shared: ${lastExport.summary}`;
+    });
+
+  if (!fonts || !picture) {
     return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+      <View style={[styles.screen, styles.center]}>
+        <ActivityIndicator color="#FFFFFF" />
+        <Text style={styles.label}>Loading fonts…</Text>
+      </View>
     );
   }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Text style={styles.meta}>
+        {Device.manufacturer} {Device.modelName} · {Platform.OS} {Device.osVersion} · preview {previewWidth}px wide,
+        export {SIZE.width}x{SIZE.height}
+      </Text>
+
+      <Canvas style={{ width: previewWidth, height: SIZE.height * scale, alignSelf: 'center' }}>
+        <Group transform={[{ scale }]}>
+          <Picture picture={picture} />
+        </Group>
+      </Canvas>
+      {overflows ? <Text style={styles.warning}>Text is taller than its layer and will overflow.</Text> : null}
+
+      <Text style={styles.label}>Sample</Text>
+      <View style={styles.row}>
+        {SAMPLES.map((sample, i) => (
+          <Chip key={sample} label={i === 0 ? 'Poetry' : `G${i}`} active={text === sample} onPress={() => setText(sample)} />
+        ))}
+      </View>
+      <TextInput style={styles.input} value={text} onChangeText={setText} multiline textAlign="right" />
+
+      <Text style={styles.label}>Primary font</Text>
+      <View style={styles.row}>
+        {FONTS.map((id) => (
+          <Chip key={id} label={id === 'noto-sans' ? 'Noto Sans' : 'Nastaliq'} active={fontId === id} onPress={() => setFontId(id)} />
+        ))}
+      </View>
+      <Text style={styles.label}>Alignment</Text>
+      <View style={styles.row}>
+        {ALIGNS.map((a) => (
+          <Chip key={a} label={a} active={align === a} onPress={() => setAlign(a)} />
+        ))}
+      </View>
+
+      <View style={styles.row}>
+        <Button label="Pick photo" onPress={onPick} disabled={busy} />
+        <Button label="Clear photo" onPress={() => setPhoto(null)} disabled={busy || !photo} />
+      </View>
+      <View style={styles.row}>
+        <Button label="Export PNG" onPress={() => onExport('png')} disabled={busy} />
+        <Button label="Export JPEG" onPress={() => onExport('jpeg')} disabled={busy} />
+        <Button label="10x export" onPress={onStress} disabled={busy} />
+      </View>
+      <View style={styles.row}>
+        <Button label="Save to gallery" onPress={onSave} disabled={busy || !lastExport} />
+        <Button label="Share" onPress={onShare} disabled={busy || !lastExport} />
+      </View>
+
+      {busy ? <ActivityIndicator color="#FFFFFF" /> : null}
+      {status ? <Text style={styles.status}>{status}</Text> : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+    </ScrollView>
   );
 }
 
-export default function HomeScreen() {
+function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
+      <Text style={styles.chipText}>{label}</Text>
+    </Pressable>
+  );
+}
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+function Button({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} style={[styles.button, disabled && styles.disabled]}>
+      <Text style={styles.buttonText}>{label}</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  screen: { flex: 1, backgroundColor: '#0B1220' },
+  center: { alignItems: 'center', justifyContent: 'center', gap: 8 },
+  content: { padding: 16, gap: 10 },
+  meta: { color: '#9CA3AF', fontSize: 12 },
+  label: { color: '#D1D5DB', fontSize: 13, marginTop: 4 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  input: { color: '#FFFFFF', borderColor: '#374151', borderWidth: 1, borderRadius: 8, padding: 10, fontSize: 18, minHeight: 64 },
+  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#1F2937' },
+  chipActive: { backgroundColor: '#2563EB' },
+  chipText: { color: '#FFFFFF', fontSize: 13 },
+  button: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, backgroundColor: '#2563EB' },
+  buttonText: { color: '#FFFFFF', fontWeight: '600' },
+  disabled: { opacity: 0.4 },
+  status: { color: '#A7F3D0' },
+  error: { color: '#FCA5A5' },
+  warning: { color: '#FCD34D' },
 });
