@@ -1,0 +1,6 @@
+Checks on M0 iPhone 18 Pro Max (iOS 27.0), app built at 693f715
+exports byte-identical to docs/evidence/m0/ios-sim-iphone-duo-ios27.1/exports: 18/18
+run3 (with D0 reset) byte-identical to run1: 18/18
+run2 without reset: 13/18 differed because run1's last photo stayed loaded (runner fix: D0-reset step)
+preview vs export over the full 1224x2176 preview: mean abs diff 0.10-2.83/255; px differing >32: 0.08-2.50%; in the three highest-difference scenes (D6-portrait, D11-stress, D5-overflow) >=99.3% of differing px lie within 2 px of an edge (resampling)
+gallery: 9 originals unchanged by SHA-256; saved IMG_0010.PNG 1080x1920 identical to export

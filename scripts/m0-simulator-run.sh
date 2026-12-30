@@ -73,7 +73,7 @@ step() {
   cp "$LAB/status.json" "$OUT/$name.status.json"
   local export_uri; export_uri=$(status_field lastExport.uri)
   local export_copy=""
-  if [[ -n "$export_uri" && "$body" == *'"run"'* && "$body" != *'"save"'* ]]; then
+  if [[ -n "$export_uri" && "$body" == *'"run":"export-'* || -n "$export_uri" && "$body" == *'"run":"stress"'* ]]; then
     local src=${export_uri#file://}
     export_copy="$OUT/exports/$name.${src##*.}"
     cp "$src" "$export_copy"
@@ -90,6 +90,8 @@ photo_json() {
   printf '"photo":"file://%s","pw":"%s","ph":"%s"' "$f" "$w" "$h"
 }
 
+# Reset: the app keeps its state between runs (e.g. a photo from the previous run's last step).
+step "D0-reset" "\"sample\":\"0\",\"font\":\"noto-nastaliq-urdu\",\"align\":\"center\",\"dir\":\"auto\",\"run\":\"clear-photo\""
 # D2: poetry + six golden strings, Nastaliq primary, centre, auto direction; PNG export of each.
 for i in 0 1 2 3 4 5 6; do
   step "D2-sample$i-nastaliq" "\"sample\":\"$i\",\"font\":\"noto-nastaliq-urdu\",\"align\":\"center\",\"dir\":\"auto\",\"run\":\"export-png\""

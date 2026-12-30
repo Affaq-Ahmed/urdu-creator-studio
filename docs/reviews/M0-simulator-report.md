@@ -36,11 +36,35 @@ PASS means the behaviour was observed on the simulator. NOT TESTED means it wasn
 | D13 iOS save permission denied | **PASS** | With add-photos revoked: the error "Allow photo access in Settings to save posters to your gallery." appears, nothing is added to the gallery, and the export file remains (it was shared afterwards). Permission was set with `simctl privacy`, not by tapping "Don't Allow" in the prompt. |
 | Error handling and logs | **PASS** with observations | No crash, JS exception or fault in the app log across both runs (`app-log-errors-summary.txt`). The errors logged are system noise: deprecated `statusBarFrame`, UIFocus, PointerUI XPC, ShareSheet file-provider lookups, and launch telemetry. `CVPixelBufferCreate returned err -6680` appears once per full-resolution photo during import; the import still succeeds and is bounded (see observations). |
 
+## Second run: iPhone 18 Pro Max, iOS 27.0
+| Item | Value |
+|---|---|
+| Date | 2026-12-30 |
+| App commit built | `693f715` (application code identical to `22fd225`; later commits change only scripts and docs). Fresh `CI=1 npx expo prebuild --platform ios --clean` with the temporary id, `app.json` restored, then a Release build: Build Succeeded, 0 errors, 7 warnings. |
+| Simulator | "M0 iPhone 18 Pro Max", iPhone 18 Pro Max, iOS 27.0 (24A434). Xcode 27.1's iOS 27.1 runtimes are restricted to iPhone Duo, so this device uses the 27.0 runtime. |
+| Driver | `scripts/m0-simulator-run.sh "M0 iPhone 18 Pro Max" …`, resolved by name (no hardcoded identifiers), three runs |
+| Evidence | `docs/evidence/m0/ios-sim-iphone-18-pro-max-ios27.0/` (`comparison-summary.txt` has the numbers) |
+
+| Check | Result | Evidence |
+|---|---|---|
+| D1 | **PASS** | `screens/D1-launch.jpg`; the whole preview (408 pt, 1224×2176 px) is visible without scrolling on this screen |
+| D2, D3 | **PASS (render)** / **NOT TESTED (fluent reading)** | All 18 exports are **byte-identical** to the iPhone Duo / iOS 27.1 exports above: device class and runtime don't change the rendering |
+| D4, D5 (automatable part), D6, D7 | **PASS** | Same 18 exports at 1080×1920; photo sizes 1920×2560, 2560×1920, 6666×1200; the overflow warning only for the overflow text |
+| Preview vs export | **PASS** | Compared over the **full** preview: mean absolute difference 0.10–2.83/255, 0.08–2.50% of pixels differ by more than 32. In the three highest-difference scenes, at least 99.3% of the differing pixels lie within 2 px of an edge (grid lines, glyph outlines), i.e. resampling at the 1.13× preview scale. |
+| D8, D9 | **PASS** | `IMG_0010.PNG` 1080×1920, SHA-256 identical to the export; the 9 library originals are unchanged |
+| D10 | **PARTIAL**: sheet **PASS**, delivery **NOT TESTED** | `screens/D10-share-sheet.jpg` (Reminders, Preview, More…) |
+| D11 | **PASS** | 50 exports in one process with the 18 MP panorama: avg 51–54 ms, max 105–138 ms; RSS 367 → 431 MB (photo) → 406 MB after 50 exports; same process ID throughout |
+| D13 iOS | **PASS** | Add-photos revoked: the Settings message appears and nothing is added to the gallery |
+| D12 | **NOT APPLICABLE** | Android-only |
+| Logs | **PASS** | No crash, JS exception or fault. Same system noise as the first run, plus Core Animation "cannot add handler" notices; `CVPixelBufferCreate err -6680` again for ≥ 12 MP sources (observation 1) |
+
+**Runner defect found and fixed:** the app keeps its state between runner invocations. A second run started with the previous run's panorama still loaded, so 13 of its 18 exports had a photo behind them. The runner now begins with a `D0-reset` step: sample 0, Nastaliq, centre, auto, clear photo. After the fix, a run was byte-identical to the first (18/18).
+
 ## Observations for the re-review
 1. **`CVPixelBufferCreate err -6680` on import.** It is logged for 12 MP and 18 MP sources (4032×3024, 10000×1800) inside `expo-image-manipulator`. Import and composition succeed. Check on a device whether the decode falls back to a slower path. No code change made.
 2. **Superseded exports stay in the cache.** Each single Export creates a new file and keeps the previous one. The N3 paths are fixed: a stress run keeps one file (50 stress exports left 5 files), and a replaced photo is deleted within a session. Photo copies from a killed process also stay until iOS purges the cache. The review left bounded retention for editor reuse (M1), so no change was made.
 3. **A multiline layer has one base direction.** It comes from the first strong character of the whole text. In `D5-custom-multiline` the Latin-led third line is laid out right-to-left (`! علی Happy Birthday` reading from the left). This follows the scene model (one direction per layer); per-line direction is an editor decision.
-4. **The runner fix found during this run.** A command file left behind re-ran its action on the next launch. The script now deletes it on exit (`d3afad4`).
+4. **Runner fixes.** (a) A command file left behind re-ran its action on the next launch. The script now deletes it on exit (`d3afad4`). (b) A run inherited the previous run's photo; the script now resets the lab state first (second run, above).
 5. **Disk.** The native build used about 7 GB: `ios/` 0.7 GB (gitignored), DerivedData 5.0 GB, CocoaPods cache 1.2 GB. 1.0 GiB is free on the data volume now. Nothing was deleted.
 
 ## Still required (physical devices, unchanged)

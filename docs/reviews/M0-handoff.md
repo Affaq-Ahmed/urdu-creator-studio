@@ -8,7 +8,7 @@ Re-review only:
 2. **B2 fix** (`b3a7941`): `writeExport` / `discardQuietly` in `src/features/export/saveShare.ts`; tests in `src/features/export/__tests__/writeExport.test.ts` (in-memory file-system mock; a failed write removes its partial file, keeps earlier exports and reports the original error; a failing cleanup can't mask it).
 3. **N1–N3** (`3909d53`): `compositionSize` 8 MP cap, `importPhoto` bounded decode and `release()`; `app.json` blocks `READ_MEDIA_IMAGES` / `READ_MEDIA_VISUAL_USER_SELECTED`; D13 per platform; stress-run and replaced-photo cache cleanup.
 4. **Lab automation** (`2dc1b98..d3afad4`, test tooling only): `src/features/lab/labLink.ts`, `src/features/lab/labCommand.ts`, link/command handling in `src/app/index.tsx`, `scripts/m0-simulator-run.sh`. Check that it can't change rendering or export behaviour and that ordinary taps behave as before.
-5. **Simulator evidence**: `docs/reviews/M0-simulator-report.md` and `docs/evidence/m0/ios-sim-iphone-duo-ios27.1/`. Check that PASS / NOT TESTED are honest and that nothing is claimed for physical devices.
+5. **Simulator evidence**: `docs/reviews/M0-simulator-report.md`, `docs/evidence/m0/ios-sim-iphone-duo-ios27.1/` and `docs/evidence/m0/ios-sim-iphone-18-pro-max-ios27.0/`. Check that PASS / NOT TESTED are honest and that nothing is claimed for physical devices.
 6. Regressions from any of the above.
 
 Out of scope: product scope, the round-1 accepted items, and redesigns. After this round, remaining blockers go to the owner.
