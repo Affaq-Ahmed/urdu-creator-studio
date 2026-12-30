@@ -22,6 +22,7 @@ import { UserFacingError } from '@/errors';
 import { File } from 'expo-file-system';
 
 import { discardQuietly, saveToGallery, shareFile, writeExport } from '@/features/export/saveShare';
+import { readLabCommand, writeLabStatus } from '@/features/lab/labCommand';
 import { parseLabLink, type LabAction } from '@/features/lab/labLink';
 import { buildLabScene, type LabDirection } from '@/features/lab/labScene';
 import { importPhoto, loadSkImage, pickPhoto, type PickedPhoto } from '@/media/pickPhoto';
@@ -65,7 +66,17 @@ export default function RenderLab() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [lastExport, setLastExport] = useState<LastExport | null>(null);
-  const linkParams = useLocalSearchParams();
+  const routerParams = useLocalSearchParams();
+  const [commandParams, setCommandParams] = useState<Record<string, string> | null>(null);
+  // Poll the lab command file (see labCommand.ts); a new nonce replaces the router link.
+  useEffect(() => {
+    const id = setInterval(() => {
+      const command = readLabCommand();
+      if (command) setCommandParams((prev) => (prev?.nonce === command.nonce ? prev : command));
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+  const linkParams = commandParams ?? routerParams;
 
   // When the photo is replaced or the screen unmounts, free the native image and delete
   // its app-owned composition copy (never the gallery original).
@@ -178,6 +189,7 @@ export default function RenderLab() {
     setAppliedLinkKey(linkKey);
     const link = parseLabLink(linkParams);
     if (link.sampleIndex !== undefined) setText(SAMPLES[link.sampleIndex]);
+    if (link.text !== undefined) setText(link.text);
     if (link.fontId) setFontId(link.fontId);
     if (link.align) setAlign(link.align);
     if (link.direction) setDirection(link.direction);
@@ -221,6 +233,25 @@ export default function RenderLab() {
     // Each step must run with the scene rendered after the previous one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkSteps, picture, busy]);
+
+  // Mirror lab state for the command-file runner (no-op unless Documents/m0-lab exists).
+  const direction0 = scene.textLayers[0].direction;
+  useEffect(() => {
+    void writeLabStatus({
+      nonce: commandParams?.nonce ?? null,
+      ready: picture !== null && !busy && linkSteps.length === 0,
+      busy,
+      status,
+      error,
+      text,
+      fontId,
+      align,
+      direction: direction0,
+      overflows,
+      photo: photo ? photo.info : null,
+      lastExport: lastExport ? { uri: lastExport.uri, summary: lastExport.summary } : null,
+    });
+  }, [commandParams, picture, busy, linkSteps, status, error, text, fontId, align, direction0, overflows, photo, lastExport]);
 
   if (!fonts || !picture) {
     return (

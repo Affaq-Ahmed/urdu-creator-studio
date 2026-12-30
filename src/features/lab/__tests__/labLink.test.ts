@@ -37,3 +37,9 @@ test('a photo without positive dimensions is passed with unknown size (0x0)', ()
 test('array values from the router use the first entry', () => {
   expect(parseLabLink({ sample: ['2', '3'], run: ['stress'] })).toEqual({ sampleIndex: 2, action: 'stress' });
 });
+
+test('custom text is passed through verbatim in logical order, within a length limit', () => {
+  expect(parseLabLink({ text: 'یہ دل بھی کیا چیز ہے!\nMeri zindagi.' })).toEqual({ text: 'یہ دل بھی کیا چیز ہے!\nMeri zindagi.' });
+  expect(parseLabLink({ text: '' })).toEqual({});
+  expect(parseLabLink({ text: 'x'.repeat(2001) })).toEqual({});
+});

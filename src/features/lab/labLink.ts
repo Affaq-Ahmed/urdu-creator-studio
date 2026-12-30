@@ -6,11 +6,16 @@ import type { LabDirection } from './labScene';
 /** Number of lab samples: poetry (index 0) plus the six PRD golden strings. */
 export const LAB_SAMPLE_COUNT = 7;
 
+/** Generous bound for test text; PRD layer limit (200 graphemes) belongs to the editor. */
+const MAX_LINK_TEXT = 2000;
+
 export const LAB_ACTIONS = ['export-png', 'export-jpeg', 'stress', 'save', 'share', 'clear-photo'] as const;
 export type LabAction = (typeof LAB_ACTIONS)[number];
 
 export type LabLink = {
   sampleIndex?: number;
+  /** Custom text (overrides sample); kept verbatim. */
+  text?: string;
   fontId?: FontId;
   align?: TextLayer['align'];
   direction?: LabDirection;
@@ -40,6 +45,8 @@ export function parseLabLink(params: Params): LabLink {
   const link: LabLink = {};
   const sample = first(params.sample);
   if (sample !== undefined && /^\d+$/.test(sample) && Number(sample) < LAB_SAMPLE_COUNT) link.sampleIndex = Number(sample);
+  const text = first(params.text);
+  if (text && text.length <= MAX_LINK_TEXT) link.text = text;
   const fontId = oneOf<FontId>(first(params.font), ['noto-nastaliq-urdu', 'noto-sans']);
   if (fontId) link.fontId = fontId;
   const align = oneOf<TextLayer['align']>(first(params.align), ['left', 'center', 'right']);
