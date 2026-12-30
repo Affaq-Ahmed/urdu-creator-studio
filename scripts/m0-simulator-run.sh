@@ -3,15 +3,45 @@
 # Documents/m0-lab/command.json (see src/features/lab/labCommand.ts), takes a screenshot after
 # each step and copies every export out. Needs no taps and no Screen Recording permission.
 #
-# Usage: scripts/m0-simulator-run.sh <simulator-udid> <output-dir> <photo-dir> [bundle-id]
+# Usage: scripts/m0-simulator-run.sh [<simulator>] <output-dir> <photo-dir> [bundle-id]
+#   <simulator> is a device name (e.g. "M0 iPhone 18 Pro Max"), a UDID, or "booted";
+#   it defaults to $M0_SIMULATOR, then to the single booted simulator. Nothing is hardcoded:
+#   the resolved device, model and iOS version are written to <output-dir>/simulator.txt.
 #   <photo-dir> must contain portrait.jpg, landscape.jpg and panorama.jpg; their pixel sizes
 #   are read with sips. Simulator results are not physical-device evidence.
 set -euo pipefail
 
-UDID=${1:?simulator udid}
+if [[ $# -eq 2 ]]; then set -- "${M0_SIMULATOR:-booted}" "$@"; fi
+SIM=${1:?simulator name, UDID or booted}
 OUT=${2:?output dir}
 PHOTOS=${3:?photo dir}
 BUNDLE=${4:-local.m0.urducreatorstudio}
+
+# Resolve <simulator> to exactly one available device: prints "udid<TAB>name<TAB>model<TAB>runtime".
+resolve_simulator() {
+  xcrun simctl list devices available -j | python3 -I -c '
+import json, sys
+want = sys.argv[1]
+types = {}
+devices = json.load(sys.stdin)["devices"]
+found = []
+for runtime, devs in devices.items():
+    version = runtime.rsplit(".", 1)[-1].replace("iOS-", "iOS ").replace("-", ".")
+    for d in devs:
+        model = d.get("deviceTypeIdentifier", "").rsplit(".", 1)[-1].replace("-", " ")
+        hit = d["udid"] == want or d["name"] == want or (want == "booted" and d["state"] == "Booted")
+        if hit:
+            found.append("	".join([d["udid"], d["name"], model, version]))
+if len(found) != 1:
+    sys.exit(f"m0-simulator-run: expected one simulator matching {want!r}, found {len(found)}"
+             + ("".join(f"\n  {f}" for f in found)) + "\n  (list them with: xcrun simctl list devices available)")
+print(found[0])
+' "$1"
+}
+IFS=$'\t' read -r UDID SIM_NAME SIM_MODEL SIM_RUNTIME < <(resolve_simulator "$SIM")
+mkdir -p "$OUT"
+printf 'name\t%s\nmodel\t%s\nruntime\t%s\nudid\t%s\nbundle\t%s\n' "$SIM_NAME" "$SIM_MODEL" "$SIM_RUNTIME" "$UDID" "$BUNDLE" > "$OUT/simulator.txt"
+echo "simulator: $SIM_NAME ($SIM_MODEL, $SIM_RUNTIME) $UDID"
 
 DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
 LAB="$DATA/Documents/m0-lab"

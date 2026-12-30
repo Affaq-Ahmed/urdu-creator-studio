@@ -53,7 +53,11 @@ PASS means the behaviour was observed on the simulator. NOT TESTED means it wasn
 # Temporary id for prebuild only; restore app.json afterwards (never commit it).
 # Set ios.bundleIdentifier to local.m0.urducreatorstudio in app.json, then:
 CI=1 npx expo prebuild --platform ios --clean && git restore app.json
-CI=1 npx expo run:ios --configuration Release --device <simulator-udid> --no-bundler
+CI=1 npx expo run:ios --configuration Release --device "<simulator name or udid>" --no-bundler
 # portrait.jpg, landscape.jpg, panorama.jpg in <photo-dir>
-scripts/m0-simulator-run.sh <simulator-udid> <out-dir> <photo-dir>
+# <simulator> is a name, a UDID or "booted" (default: $M0_SIMULATOR, then the booted one);
+# the resolved name, model and iOS version are written to <out-dir>/simulator.txt
+scripts/m0-simulator-run.sh "M0 iPhone 18 Pro Max" <out-dir> <photo-dir>
 ```
+
+The "M0 Render Lab" iPhone Duo simulator used for this report was deleted afterwards to recover disk space (2026-12-30). Its results stay in `docs/evidence/m0/ios-sim-iphone-duo-ios27.1/`. A later run on another simulator goes in a new evidence folder, e.g. `docs/evidence/m0/ios-sim-iphone-18-pro-max-ios27.0/` for the current "M0 iPhone 18 Pro Max" (iOS 27.0) simulator. Xcode 27.1's iOS 27.1 simulator runtimes are restricted to iPhone Duo, so the iPhone 18 Pro Max simulator uses the iOS 27.0 runtime.
