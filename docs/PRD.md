@@ -132,7 +132,7 @@ React Native + TypeScript + Expo; use a development build and pin mutually compa
 | Validation | Zod, unit tests, device smoke tests |
 
 ```
-app/                         # routes including video-coming-soon
+src/app/                     # routes (Expo Router) including video-coming-soon
 src/features/templates/      # catalog, validation
 src/features/editor/         # scene, gestures, text and media tools
 src/features/export/         # image export, presets, save/share
