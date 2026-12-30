@@ -19,6 +19,7 @@ import {
 
 import { UserFacingError } from '@/errors';
 import { saveToGallery, shareFile, writeExport } from '@/features/export/saveShare';
+import { buildLabScene, type LabDirection } from '@/features/lab/labScene';
 import { loadSkImage, pickPhoto, type PickedPhoto } from '@/media/pickPhoto';
 import { recordScenePicture, type SceneResources } from '@/rendering/drawScene';
 import { inspectEncoded, renderSceneToBytes, type ExportFormat } from '@/rendering/exportImage';
@@ -29,10 +30,10 @@ import { layoutTextLayer } from '@/rendering/layout';
 import { OUTPUT_PRESETS, type Scene, type TextLayer } from '@/rendering/scene';
 
 const SAMPLES = [POETRY_SAMPLE, ...GOLDEN_STRINGS];
-const PRESET = '9:16' as const;
-const SIZE = OUTPUT_PRESETS[PRESET];
+const SIZE = OUTPUT_PRESETS['9:16'];
 const ALIGNS: TextLayer['align'][] = ['right', 'center', 'left'];
 const FONTS: FontId[] = ['noto-nastaliq-urdu', 'noto-sans'];
+const DIRECTIONS: LabDirection[] = ['auto', 'rtl', 'ltr'];
 
 type LastExport = { uri: string; format: ExportFormat; summary: string };
 
@@ -50,6 +51,7 @@ export default function RenderLab() {
   const [text, setText] = useState<string>(SAMPLES[0]);
   const [fontId, setFontId] = useState<FontId>('noto-nastaliq-urdu');
   const [align, setAlign] = useState<TextLayer['align']>('center');
+  const [direction, setDirection] = useState<LabDirection>('auto');
   const [photo, setPhoto] = useState<{ info: PickedPhoto; image: SkImage } | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -60,24 +62,8 @@ export default function RenderLab() {
   useEffect(() => () => photo?.image.dispose(), [photo]);
 
   const scene: Scene = useMemo(
-    () => ({
-      preset: PRESET,
-      backgroundColor: '#1F2937FF',
-      photo: photo ? { fit: 'cover' } : null,
-      textLayers: [
-        {
-          id: 'main',
-          text,
-          fontId,
-          direction: 'rtl',
-          align,
-          color: '#FFFFFFFF',
-          fontSizeRel: 0.06,
-          rect: { x: 0.08, y: 0.3, w: 0.84, h: 0.4 },
-        },
-      ],
-    }),
-    [text, fontId, align, photo],
+    () => buildLabScene({ text, fontId, align, direction, hasPhoto: photo !== null }),
+    [text, fontId, align, direction, photo],
   );
 
   const resources: SceneResources | null = useMemo(
@@ -200,6 +186,12 @@ export default function RenderLab() {
       <View style={styles.row}>
         {FONTS.map((id) => (
           <Chip key={id} label={id === 'noto-sans' ? 'Noto Sans' : 'Nastaliq'} active={fontId === id} onPress={() => setFontId(id)} />
+        ))}
+      </View>
+      <Text style={styles.label}>Direction (auto = first strong character: {scene.textLayers[0].direction})</Text>
+      <View style={styles.row}>
+        {DIRECTIONS.map((d) => (
+          <Chip key={d} label={d} active={direction === d} onPress={() => setDirection(d)} />
         ))}
       </View>
       <Text style={styles.label}>Alignment</Text>
