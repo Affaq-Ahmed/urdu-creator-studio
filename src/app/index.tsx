@@ -238,13 +238,18 @@ export default function RenderLab() {
         export {SIZE.width}x{SIZE.height}
       </Text>
 
+      {/* Results first, so they are visible without scrolling (and in screenshots). */}
+      <View style={styles.result}>
+        {busy ? <ActivityIndicator color="#FFFFFF" /> : null}
+        <Text style={error ? styles.error : styles.status}>{error || status || 'Ready.'}</Text>
+        {overflows ? <Text style={styles.warning}>Text is taller than its layer and will overflow.</Text> : null}
+      </View>
+
       <Canvas style={{ width: previewWidth, height: SIZE.height * scale, alignSelf: 'center' }}>
         <Group transform={[{ scale }]}>
           <Picture picture={picture} />
         </Group>
       </Canvas>
-      {overflows ? <Text style={styles.warning}>Text is taller than its layer and will overflow.</Text> : null}
-
       <Text style={styles.label}>Sample</Text>
       <View style={styles.row}>
         {SAMPLES.map((sample, i) => (
@@ -286,9 +291,6 @@ export default function RenderLab() {
         <Button label="Share" onPress={onShare} disabled={busy || !lastExport} />
       </View>
 
-      {busy ? <ActivityIndicator color="#FFFFFF" /> : null}
-      {status ? <Text style={styles.status}>{status}</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
     </ScrollView>
   );
 }
@@ -323,6 +325,7 @@ const styles = StyleSheet.create({
   button: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, backgroundColor: '#2563EB' },
   buttonText: { color: '#FFFFFF', fontWeight: '600' },
   disabled: { opacity: 0.4 },
+  result: { minHeight: 40, gap: 4, justifyContent: 'center' },
   status: { color: '#A7F3D0' },
   error: { color: '#FCA5A5' },
   warning: { color: '#FCD34D' },
