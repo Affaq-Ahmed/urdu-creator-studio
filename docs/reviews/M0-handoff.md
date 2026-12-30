@@ -36,7 +36,7 @@ Out of scope: product scope, the round-1 accepted items, and redesigns. After th
 | `7da32e6` | Lab status/error above the preview |
 | `22fd225` | File-driven lab commands (`labCommand`), simulator runner script, `text` link parameter (**simulator-tested build**) |
 | `d3afad4` | Runner removes its command file on exit |
-| (next) | Simulator report, evidence, PROGRESS, this handoff, round-1 review file |
+| `47b2534` | Simulator report, evidence, PROGRESS, this handoff, round-1 review file |
 
 ## Acceptance criteria (`docs/features/M0-urdu-rendering-spike.md`, PRD §4, §5, Gate 0)
 | Criterion | Status | Evidence / gap |
