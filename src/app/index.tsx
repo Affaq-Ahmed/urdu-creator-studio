@@ -4,6 +4,7 @@
  */
 import { Canvas, Group, Picture, useFonts, type SkImage } from '@shopify/react-native-skia';
 import * as Device from 'expo-device';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -21,8 +22,9 @@ import { UserFacingError } from '@/errors';
 import { File } from 'expo-file-system';
 
 import { discardQuietly, saveToGallery, shareFile, writeExport } from '@/features/export/saveShare';
+import { parseLabLink, type LabAction } from '@/features/lab/labLink';
 import { buildLabScene, type LabDirection } from '@/features/lab/labScene';
-import { loadSkImage, pickPhoto, type PickedPhoto } from '@/media/pickPhoto';
+import { importPhoto, loadSkImage, pickPhoto, type PickedPhoto } from '@/media/pickPhoto';
 import { recordScenePicture, type SceneResources } from '@/rendering/drawScene';
 import { inspectEncoded, renderSceneToBytes, type ExportFormat } from '@/rendering/exportImage';
 import { FONT_SOURCES } from '@/rendering/fontSources';
@@ -36,6 +38,10 @@ const SIZE = OUTPUT_PRESETS['9:16'];
 const ALIGNS: TextLayer['align'][] = ['right', 'center', 'left'];
 const FONTS: FontId[] = ['noto-nastaliq-urdu', 'noto-sans'];
 const DIRECTIONS: LabDirection[] = ['auto', 'rtl', 'ltr'];
+
+type LinkStep =
+  | { kind: 'photo'; photo: { uri: string; width: number; height: number } }
+  | { kind: 'action'; action: LabAction };
 
 type LastExport = { file: File; uri: string; format: ExportFormat; summary: string };
 
@@ -59,6 +65,7 @@ export default function RenderLab() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [lastExport, setLastExport] = useState<LastExport | null>(null);
+  const linkParams = useLocalSearchParams();
 
   // When the photo is replaced or the screen unmounts, free the native image and delete
   // its app-owned composition copy (never the gallery original).
@@ -161,6 +168,59 @@ export default function RenderLab() {
       await shareFile(lastExport.uri, lastExport.format);
       return `Shared: ${lastExport.summary}`;
     });
+
+  // M0 lab automation link (see parseLabLink). Selections apply during render when the link
+  // changes; the photo import and the action then run as queued steps, one per render.
+  const linkKey = JSON.stringify(linkParams);
+  const [appliedLinkKey, setAppliedLinkKey] = useState<string | null>(null);
+  const [linkSteps, setLinkSteps] = useState<LinkStep[]>([]);
+  if (appliedLinkKey !== linkKey) {
+    setAppliedLinkKey(linkKey);
+    const link = parseLabLink(linkParams);
+    if (link.sampleIndex !== undefined) setText(SAMPLES[link.sampleIndex]);
+    if (link.fontId) setFontId(link.fontId);
+    if (link.align) setAlign(link.align);
+    if (link.direction) setDirection(link.direction);
+    const steps: LinkStep[] = [];
+    if (link.photo) steps.push({ kind: 'photo', photo: link.photo });
+    if (link.action) steps.push({ kind: 'action', action: link.action });
+    setLinkSteps(steps);
+  }
+
+  const onImportLinked = (source: { uri: string; width: number; height: number }) =>
+    run('Importing linked photo', async () => {
+      const imported = await importPhoto(source);
+      const image = await loadSkImage(imported.uri);
+      setPhoto({ info: imported, image });
+      return `Photo ${source.width}x${source.height} → composed at ${imported.width}x${imported.height}`;
+    });
+
+  const linkActions: Record<LabAction, () => void> = {
+    'export-png': () => onExport('png'),
+    'export-jpeg': () => onExport('jpeg'),
+    stress: onStress,
+    save: onSave,
+    share: onShare,
+    'clear-photo': () => setPhoto(null),
+  };
+
+  useEffect(() => {
+    const step = linkSteps[0];
+    if (!step || !picture || busy) return;
+    let cancelled = false;
+    void (async () => {
+      await nextFrame();
+      if (cancelled) return;
+      setLinkSteps((steps) => steps.slice(1));
+      if (step.kind === 'photo') onImportLinked(step.photo);
+      else linkActions[step.action]();
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Each step must run with the scene rendered after the previous one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkSteps, picture, busy]);
 
   if (!fonts || !picture) {
     return (

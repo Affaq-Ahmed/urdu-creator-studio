@@ -25,7 +25,14 @@ export async function pickPhoto(): Promise<PickedPhoto | null> {
     quality: 1,
   });
   if (result.canceled || result.assets.length === 0) return null;
-  const asset = result.assets[0];
+  return importPhoto(result.assets[0]);
+}
+
+/**
+ * Copies a local image into app cache at composition size (bounded decode, then resize).
+ * Used by the picker and by the lab automation link; the source file is never written.
+ */
+export async function importPhoto(asset: { uri: string; width: number; height: number }): Promise<PickedPhoto> {
   const knownSize = asset.width > 0 && asset.height > 0;
   const target = knownSize ? compositionSize(asset.width, asset.height) : null;
   const downsample = target !== null && target.width < asset.width;
