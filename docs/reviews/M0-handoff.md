@@ -1,11 +1,22 @@
 # M0 review handoff for Codex (`review-feature M0`)
 
-Write findings to `docs/reviews/M0.md`. Don't edit application code. This is round 1 of at most two independent rounds.
+**Round 2 of 2 (final): re-review.** Round 1 findings are in `docs/reviews/M0-review.md` (reviewed head `2d574b4`). Append round-2 findings to that file under a `## Round 2` heading. Don't edit application code.
+
+## Round 2 scope
+Re-review only:
+1. **B1 fix** (`4ff47b3`): `src/rendering/bidi.ts` (`baseDirection`, first strong character per Unicode Bidi P2–P3), `src/features/lab/labScene.ts` (`buildLabScene`, Auto/RTL/LTR), glyph-order tests in `src/features/lab/__tests__/labScene.test.ts` (G6 period after `khushi`, G5, G2, G4 digits, for both fonts).
+2. **B2 fix** (`b3a7941`): `writeExport` / `discardQuietly` in `src/features/export/saveShare.ts`; tests in `src/features/export/__tests__/writeExport.test.ts` (in-memory file-system mock; a failed write removes its partial file, keeps earlier exports and reports the original error; a failing cleanup can't mask it).
+3. **N1–N3** (`3909d53`): `compositionSize` 8 MP cap, `importPhoto` bounded decode and `release()`; `app.json` blocks `READ_MEDIA_IMAGES` / `READ_MEDIA_VISUAL_USER_SELECTED`; D13 per platform; stress-run and replaced-photo cache cleanup.
+4. **Lab automation** (`2dc1b98..d3afad4`, test tooling only): `src/features/lab/labLink.ts`, `src/features/lab/labCommand.ts`, link/command handling in `src/app/index.tsx`, `scripts/m0-simulator-run.sh`. Check that it can't change rendering or export behaviour and that ordinary taps behave as before.
+5. **Simulator evidence**: `docs/reviews/M0-simulator-report.md` and `docs/evidence/m0/ios-sim-iphone-duo-ios27.1/`. Check that PASS / NOT TESTED are honest and that nothing is claimed for physical devices.
+6. Regressions from any of the above.
+
+Out of scope: product scope, the round-1 accepted items, and redesigns. After this round, remaining blockers go to the owner.
 
 ## Range
 - **Base:** `main` @ `2b9e625` (docs: amend PRD route path to src/app and record pre-M0 audit)
-- **Head:** the tip of `feature/m0-urdu-rendering-spike`. Implementation ends at `9ac5b0c`; later commits change docs only.
-- Review with: `git diff 2b9e625..feature/m0-urdu-rendering-spike`
+- **Round-1 head:** `2d574b4`. **Round-2 head:** the tip of `feature/m0-urdu-rendering-spike`.
+- Round-2 changes only: `git diff 2d574b4..feature/m0-urdu-rendering-spike`. Whole milestone: `git diff 2b9e625..feature/m0-urdu-rendering-spike`
 
 | Commit | Scope |
 |---|---|
@@ -17,31 +28,41 @@ Write findings to `docs/reviews/M0.md`. Don't edit application code. This is rou
 | `50332e1` | M0 render lab screen; removes create-expo-app demo |
 | `aa00da3` | CI workflow, `.nvmrc`, `eas.json` (not used yet), `npm run check`, device checklist |
 | `9ac5b0c` | PROGRESS evidence, blockers, M0 brief status |
+| `2d574b4` | Docs: device roles, junior build guide, this handoff (round-1 head) |
+| `4ff47b3` | B1: paragraph direction from the first strong character; lab direction control; glyph-order tests |
+| `b3a7941` | B2: remove the partial file when an export write fails |
+| `3909d53` | N1–N3: bounded photo decode, Android permissions, lab cache pruning |
+| `2dc1b98` | Lab automation link (`labLink`) and `importPhoto` split |
+| `7da32e6` | Lab status/error above the preview |
+| `22fd225` | File-driven lab commands (`labCommand`), simulator runner script, `text` link parameter (**simulator-tested build**) |
+| `d3afad4` | Runner removes its command file on exit |
+| (next) | Simulator report, evidence, PROGRESS, this handoff, round-1 review file |
 
 ## Acceptance criteria (`docs/features/M0-urdu-rendering-spike.md`, PRD §4, §5, Gate 0)
 | Criterion | Status | Evidence / gap |
 |---|---|---|
-| Expo-compatible deps; development build; exact versions and setup commands recorded | Partial | Versions are recorded in PROGRESS and the build guide. The dev build hasn't been compiled natively on any platform (iOS simulator run aborted with ENOSPC; Android builds are assigned to the junior laptop). |
+| Expo-compatible deps; development build; exact versions and setup commands recorded | Partial | Versions are recorded in PROGRESS and the build guide. iOS Release build compiled and ran on the iOS 27.1 simulator (Xcode 27.1). Android builds are assigned to the junior laptop; a physical iPhone build is pending. |
 | No video or unrelated dependencies | Met (automated) | No video packages added. Camera/microphone are disabled; `RECORD_AUDIO`, `READ_MEDIA_VIDEO` and `READ_MEDIA_AUDIO` are blocked. Scaffold-only deps remain (deferred). |
-| Real photo + multiline Nastaliq + mixed Urdu/English, one shared scene/layout path for preview and export | Met (automated), device unverified | `drawScene` is the only renderer. Test: the preview picture is pixel-identical to the PNG export (CanvasKit). |
+| Real photo + multiline Nastaliq + mixed Urdu/English, one shared scene/layout path for preview and export | Met (automated + simulator), device unverified | `drawScene` is the only renderer. Test: the preview picture is pixel-identical to the PNG export (CanvasKit). Simulator: screenshot preview vs export mean abs diff ≤ 1.61/255. |
 | Licensed fonts, logical Unicode, correct shaping, RTL/BiDi, no clipping or broken joins | Automated proxy, device unverified | OFL Noto Nastaliq Urdu + Noto Sans with licences (test). Joining test: `محبت` is narrower than its isolated letters. Ink-bounds tests for every golden string and the poetry sample. Visual correctness needs a fluent reader on a device (D2–D5). |
-| PNG and JPEG at 1080x1920, no editor UI or watermark, decoded dimensions verified | Met (automated), device unverified | Tests decode both formats at 1080x1920; opaque background; the lab shows decoded dimensions per export. |
-| Open/share outputs; preserve source photos | Device unverified | `saveToGallery` (write-only permission, `Asset.create`), `shareFile`. The picker output is copied into the app cache; the original is never written (D8–D10, D13). |
+| PNG and JPEG at 1080x1920, no editor UI or watermark, decoded dimensions verified | Met (automated + simulator), device unverified | Tests decode both formats at 1080x1920; opaque background. Simulator: 18 native exports decoded at 1080x1920, byte-identical across two runs. |
+| Open/share outputs; preserve source photos | Simulator PASS (D8, D9, D13 iOS; D10 sheet only), device unverified | Simulator gallery file is byte-identical to the export; library originals unchanged by SHA-256. Share delivery not tested. |
 | Golden strings, wrapping, alignment, fallback | Automated proxy, device unverified | The six PRD strings verbatim, poetry with ڑ ں ے ھ ، ۔ and line breaks, overflow detection, primary-font fallback order. D2–D5. |
-| Memory and repeated exports on representative Android hardware | Device unverified | 20 consecutive exports pass in tests. D11/D12 on the owner's Android with `adb` from the junior laptop. |
+| Memory and repeated exports on representative Android hardware | Device unverified | 20 consecutive exports pass in tests; 80 native exports on the simulator without a crash (not representative hardware). D11/D12 on the owner's Android with `adb` from the junior laptop. |
 | Fluent Urdu reader verifies preview and export on physical Android and iOS | Not done | Gate 0 stays **BLOCKED: DEVICE VALIDATION**. |
 | Lint, typecheck, tests for the added code; reproducible evidence; dependency checks | Met | See Verification. |
-| Codex review of rendering/export risks | Pending | This handoff. |
+| Codex review of rendering/export risks | Round 1 done (2 blocking, 3 non-blocking, all resolved); round 2 pending | This handoff. |
 
-## Verification (owner's Mac, 2026-12-30, at `9ac5b0c`)
+## Verification (owner's Mac, 2026-12-30)
 | Command | Result |
 |---|---|
-| `npm ci --dry-run` | exit 0 |
-| `npm run check` (lint, typecheck, `jest --ci`, `expo-doctor`) | exit 0: 4 suites, 34/34 tests, expo-doctor 20/20 |
-| `npx expo export --platform android --platform ios` | exit 0; Hermes bundles android 4.5 MB, ios 4.3 MB; fonts bundled |
-| `npx expo run:ios` (iOS 27.1 simulator) | Not completed: ENOSPC during `pod install`. Not re-run, by owner instruction. |
+| `npm ci --dry-run` | exit 0 (at `9ac5b0c`; no dependency changes since) |
+| `npm run check` (lint, typecheck, `jest --ci`, `expo-doctor`) | exit 0 at the round-2 head: see PROGRESS evidence log for the suite and test counts |
+| `npx expo export --platform android --platform ios` | exit 0 at `9ac5b0c`; Hermes bundles android 4.5 MB, ios 4.3 MB; fonts bundled |
+| iOS Release build, `npx expo run:ios --configuration Release` on the iOS 27.1 simulator (temporary id, never committed) | Build Succeeded, 0 errors, at `22fd225` |
+| Simulator D1–D13 | `docs/reviews/M0-simulator-report.md`. **Not device evidence** |
 | GitHub Actions `ci.yml` | Never run (branch not pushed) |
-| Device checklist D1–D13 | Not run on any device |
+| Device checklist D1–D13 on physical devices | Not run |
 
 Reproduce with: `npm ci && npm run check && npx expo export --platform android --platform ios --output-dir dist`. Don't use `npm run -s check`: it makes expo-doctor report 3 false failures.
 
@@ -54,7 +75,10 @@ Reproduce with: `npm ci && npm run check && npx expo export --platform android -
 6. Error handling: `UserFacingError` messages for a denied permission, an undecodable photo or a failed write. Single active export (buttons disabled while busy).
 
 ## Known limitations
-- No native compile has succeeded yet on any platform. The first device build may expose native integration issues.
+- Native compile has succeeded only for the iOS simulator. The first Android and physical-iPhone builds may still expose native integration issues.
+- `expo-image-manipulator` logs `CVPixelBufferCreate err -6680` for ≥ 12 MP sources on the simulator; the import succeeds. Recheck on a device.
+- A text layer has one base direction (first strong character of the whole text); a Latin-led line inside Urdu-led multiline text is laid out RTL.
+- Lab automation (link and `Documents/m0-lab/command.json`) is lab-only test tooling; it goes away with the lab.
 - Font fallback for characters outside the two bundled fonts (emoji, other scripts) uses system fonts, which differ by device.
 - Export is synchronous on the JS thread; the UI pauses while it runs (measured in D11).
 - The lab is a disposable Gate 0 UI, not the M1 editor.
@@ -62,7 +86,8 @@ Reproduce with: `npm ci && npm run check && npx expo export --platform android -
 - Device coverage: the checklist (and PRD AC10) names three classes (lower-mid Android, modern Android, physical iPhone). Only one Android phone is assigned, so the other Android class stays unverified until a device is assigned.
 
 ## Deferred issues (non-blocking unless review finds otherwise)
-- If the picker reports 0x0 dimensions, the photo is not downsampled.
+- If the picker reports 0x0 dimensions, the photo is decoded within a 4096 px bound (no longer unbounded, N1).
+- Superseded single exports stay in the cache until the OS purges it; bounded retention is deferred to editor reuse (N3).
 - Export is allowed while text overflows (warning only); editor handling belongs to M1.
 - Scaffold-only dependencies (`@expo/ui`, `expo-glass-effect`, `expo-symbols`, `expo-web-browser`) are still installed.
 - Noto Naskh Arabic and a second Latin font (PRD §5) are not bundled yet.

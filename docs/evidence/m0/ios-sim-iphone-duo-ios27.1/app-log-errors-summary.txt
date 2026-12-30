@@ -1,0 +1,13 @@
+   3 E  urducreatorstudio [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+   3 E  urducreatorstudio [com.apple.UIKit:Assert] -[UIApplication statusBarFrame] API has been deprecated and is a no-op on 27.0 and later.
+   3 E  urducreatorstudio [com.apple.BoardServices:XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+   2 E  urducreatorstudio [com.apple.corevideo:] CVPixelBufferCreate returned err -6680. width 10000, height 1800, pixel format RGBA, options [ExtendedPixelsRight = 0, ExtendedPixelsBottom = 0, BytesPerRow
+   1 E  urducreatorstudio [com.apple.ShareSheet:ShareSheet] Only support loading options for CKShare and SWY types.
+   1 E  urducreatorstudio [com.apple.ShareSheet:ShareSheet] Failed to request default share mode for fileURL:file://<sim-path> error:Error Domain=NSOSStatusErrorDomain Code=-10814 "(null)" UserInfo={_LSFil
+   1 E  urducreatorstudio [com.apple.ShareSheet:ShareSheet] error fetching item for URL:file://<sim-path> : (null)
+   1 E  urducreatorstudio [com.apple.ShareSheet:ShareSheet] error fetching file provider domain for URL:file://<sim-path> : (null)
+   1 E  urducreatorstudio [com.apple.corevideo:] CVPixelBufferCreate returned err -6680. width 4032, height 3024, pixel format RGBA, options [ExtendedPixelsRight = 0, ExtendedPixelsBottom = 0, BytesPerRowA
+   1 E  urducreatorstudio [com.apple.corevideo:] CVPixelBufferCreate returned err -6680. width 3024, height 4032, pixel format RGBA, options [ExtendedPixelsRight = 0, ExtendedPixelsBottom = 0, BytesPerRowA
+   1 E  urducreatorstudio [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetr
+   1 E  urducreatorstudio [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresenta
+   1 Child process terminated with signal 15: Terminated
