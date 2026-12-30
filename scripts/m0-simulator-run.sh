@@ -17,6 +17,8 @@ DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
 LAB="$DATA/Documents/m0-lab"
 mkdir -p "$LAB/photos" "$OUT/exports"
 rm -f "$LAB/command.json" "$LAB/status.json"
+# A command left behind would re-run its action on the next app launch.
+trap 'rm -f "$LAB/command.json"' EXIT
 cp "$PHOTOS"/portrait.jpg "$PHOTOS"/landscape.jpg "$PHOTOS"/panorama.jpg "$LAB/photos/"
 
 LOG="$OUT/results.tsv"
