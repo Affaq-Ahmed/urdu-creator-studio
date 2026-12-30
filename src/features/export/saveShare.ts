@@ -8,17 +8,35 @@ import type { ExportFormat } from '@/rendering/exportImage';
 const MIME: Record<ExportFormat, string> = { png: 'image/png', jpeg: 'image/jpeg' };
 const EXT: Record<ExportFormat, string> = { png: 'png', jpeg: 'jpg' };
 
-/** Writes encoded bytes to a new app-owned file in the cache. Never overwrites an earlier export. */
+let exportSequence = 0;
+
+/**
+ * Writes encoded bytes to a new app-owned file in the cache. Never overwrites an earlier export.
+ * If the write fails, the partial file from this attempt is removed and earlier exports are kept.
+ */
 export async function writeExport(bytes: Uint8Array, format: ExportFormat): Promise<File> {
+  let created: File | null = null;
   try {
     const dir = new Directory(Paths.cache, 'exports');
     if (!dir.exists) dir.create({ intermediates: true });
-    const file = new File(dir, `poster-${Date.now()}.${EXT[format]}`);
+    exportSequence += 1;
+    const file = new File(dir, `poster-${Date.now()}-${exportSequence}.${EXT[format]}`);
     file.create();
+    created = file;
     await file.write(bytes);
     return file;
   } catch (cause) {
+    discardQuietly(created);
     throw new UserFacingError('The poster could not be saved. Check free storage and try again.', { cause });
+  }
+}
+
+/** Best-effort removal of an app-owned cache file; never masks the caller's own error. */
+export function discardQuietly(file: File | null): void {
+  try {
+    if (file?.exists) file.delete();
+  } catch {
+    // Cleanup is best effort; the original failure is what the user needs to see.
   }
 }
 
