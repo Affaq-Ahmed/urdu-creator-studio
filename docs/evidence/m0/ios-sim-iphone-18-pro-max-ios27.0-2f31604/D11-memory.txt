@@ -1,0 +1,8 @@
+app pid 45855 (same process for all runs)
+rss_mb_before 381
+after stress1 389
+after stress2 395
+after stress3 403
+after stress4 382
+after stress5 390
+5 x 10 exports, sample 1 + 6666x1200 panorama, all done JPEG 1080x1920

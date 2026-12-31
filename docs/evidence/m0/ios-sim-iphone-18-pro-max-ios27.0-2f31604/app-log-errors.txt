@@ -1,0 +1,20 @@
+not find a match for uid 501
+log data using "process == "urducreatorstudio" AND (logType == 16 OR logType == 17 OR composedMessage CONTAINS[c] "exception" OR composedMessage CONTAINS[c] "ReactNativeJS")"
+Timestamp               Ty Process[PID:TID]
+E  urducreatorstudio[45855:efe128] [com.apple.corevideo:] CVPixelBufferCreate returned err -6680. width 3024, height 4032, pixel format RGBA, options [ExtendedPixelsRight = 0, ExtendedPixelsBottom = 0, BytesPerRowAlignment = 64]
+E  urducreatorstudio[45855:efe128] [com.apple.corevideo:] CVPixelBufferCreate returned err -6680. width 4032, height 3024, pixel format RGBA, options [ExtendedPixelsRight = 0, ExtendedPixelsBottom = 0, BytesPerRowAlignment = 64]
+E  urducreatorstudio[45855:efe128] [com.apple.corevideo:] CVPixelBufferCreate returned err -6680. width 10000, height 1800, pixel format RGBA, options [ExtendedPixelsRight = 0, ExtendedPixelsBottom = 0, BytesPerRowAlignment = 64]
+E  urducreatorstudio[45855:efdd4e] [com.apple.ShareSheet:ShareSheet] Only support loading options for CKShare and SWY types.
+E  urducreatorstudio[45855:efdd4e] [com.apple.ShareSheet:ShareSheet] error fetching file provider domain for URL:file://~/Library/Developer/CoreSimulator/Devices/8B767ECE-219A-40E0-BE9E-31243C260787/data/Containers/Data/Application/5A3BF88A-C0BC-41A1-A785-B1AB50A5120E/Library/Caches/expo-sharing-tmp/2FC04F7C-94AE-468B-BFCA-8B78862D1356/93FD1933-DC19-4B2C-AFD5-79E51E8617FC/poster-1798696223482-77.jpg.jpeg : (null)
+E  urducreatorstudio[45855:efe3a9] [com.apple.ShareSheet:ShareSheet] error fetching item for URL:file://~/Library/Developer/CoreSimulator/Devices/8B767ECE-219A-40E0-BE9E-31243C260787/data/Containers/Data/Application/5A3BF88A-C0BC-41A1-A785-B1AB50A5120E/Library/Caches/expo-sharing-tmp/2FC04F7C-94AE-468B-BFCA-8B78862D1356/93FD1933-DC19-4B2C-AFD5-79E51E8617FC/poster-1798696223482-77.jpg.jpeg : (null)
+E  urducreatorstudio[45855:efdd4e] [com.apple.coreanimation:API] cannot add handler to 0 from 0 - dropping
+E  urducreatorstudio[45855:efdd4e] [com.apple.coreanimation:API] cannot add handler to 0 from 0 - dropping
+E  urducreatorstudio[45855:efdd4e] [com.apple.coreanimation:API] cannot add handler to 0 from 0 - dropping
+E  urducreatorstudio[49308:effc95] [com.apple.UIKit:Assert] -[UIApplication statusBarFrame] API has been deprecated and is a no-op on 27.0 and later.
+E  urducreatorstudio[49308:effc95] [com.apple.coreanimation:API] cannot add handler to 0 from 0 - dropping
+E  urducreatorstudio[49308:effc95] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+E  urducreatorstudio[49308:effc95] [com.apple.BoardServices:XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+E  urducreatorstudio[49877:f001a4] [com.apple.UIKit:Assert] -[UIApplication statusBarFrame] API has been deprecated and is a no-op on 27.0 and later.
+E  urducreatorstudio[49877:f001a4] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+E  urducreatorstudio[49877:f001a4] [com.apple.BoardServices:XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+terminated with signal 15: Terminated

@@ -1,5 +1,7 @@
 # M0 review handoff for Codex (`review-feature M0`)
 
+**State (2026-12-31): both review rounds are complete.** The round-2 blockers R2-B1 and R2-B2 are fixed in `2f31604` (see `docs/reviews/M0-review.md`, "Implementation response to round 2"). The simulator checks were reproduced on a test build of `2f31604` with the corrected runner (`docs/reviews/M0-simulator-report.md`, "Third run"). No further review round is planned; remaining questions go to the owner. Gate 0 stays **BLOCKED: DEVICE VALIDATION**.
+
 **Round 2 of 2 (final): re-review.** Round 1 findings are in `docs/reviews/M0-review.md` (reviewed head `2d574b4`). Append round-2 findings to that file under a `## Round 2` heading. Don't edit application code.
 
 ## Round 2 scope
@@ -37,6 +39,8 @@ Out of scope: product scope, the round-1 accepted items, and redesigns. After th
 | `22fd225` | File-driven lab commands (`labCommand`), simulator runner script, `text` link parameter (**simulator-tested build**) |
 | `d3afad4` | Runner removes its command file on exit |
 | `47b2534` | Simulator report, evidence, PROGRESS, this handoff, round-1 review file |
+| `693f715`, `ef0ae5f` | Runner resolves simulators by name; iPhone 18 Pro Max run (old runner, now history) |
+| `2f31604` | R2-B1/R2-B2: automation gated to test builds (`EXPO_PUBLIC_M0_LAB_AUTOMATION=1`), fail-closed protocol 2 and runner, regression tests (**simulator-tested build**) |
 
 ## Acceptance criteria (`docs/features/M0-urdu-rendering-spike.md`, PRD §4, §5, Gate 0)
 | Criterion | Status | Evidence / gap |
@@ -46,12 +50,12 @@ Out of scope: product scope, the round-1 accepted items, and redesigns. After th
 | Real photo + multiline Nastaliq + mixed Urdu/English, one shared scene/layout path for preview and export | Met (automated + simulator), device unverified | `drawScene` is the only renderer. Test: the preview picture is pixel-identical to the PNG export (CanvasKit). Simulator: screenshot preview vs export mean abs diff ≤ 1.61/255. |
 | Licensed fonts, logical Unicode, correct shaping, RTL/BiDi, no clipping or broken joins | Automated proxy, device unverified | OFL Noto Nastaliq Urdu + Noto Sans with licences (test). Joining test: `محبت` is narrower than its isolated letters. Ink-bounds tests for every golden string and the poetry sample. Visual correctness needs a fluent reader on a device (D2–D5). |
 | PNG and JPEG at 1080x1920, no editor UI or watermark, decoded dimensions verified | Met (automated + simulator), device unverified | Tests decode both formats at 1080x1920; opaque background. Simulator: 18 native exports decoded at 1080x1920, byte-identical across two runs. |
-| Open/share outputs; preserve source photos | Simulator PASS (D8, D9, D13 iOS; D10 sheet only), device unverified | Simulator gallery file is byte-identical to the export; library originals unchanged by SHA-256. Share delivery not tested. |
+| Open/share outputs; preserve source photos | Simulator PASS at `2f31604` (D9, D13 iOS; D8 save only, Photos not opened; D10 sheet only), device unverified | Simulator gallery file is byte-identical to the export; library originals unchanged by SHA-256. Share delivery not tested. |
 | Golden strings, wrapping, alignment, fallback | Automated proxy, device unverified | The six PRD strings verbatim, poetry with ڑ ں ے ھ ، ۔ and line breaks, overflow detection, primary-font fallback order. D2–D5. |
-| Memory and repeated exports on representative Android hardware | Device unverified | 20 consecutive exports pass in tests; 80 native exports on the simulator without a crash (not representative hardware). D11/D12 on the owner's Android with `adb` from the junior laptop. |
+| Memory and repeated exports on representative Android hardware | Device unverified | 20 consecutive exports pass in tests; 60 native exports in one process on the simulator at `2f31604`, RSS 381 → 390 MB (not representative hardware). D11/D12 on the owner's Android with `adb` from the junior laptop. |
 | Fluent Urdu reader verifies preview and export on physical Android and iOS | Not done | Gate 0 stays **BLOCKED: DEVICE VALIDATION**. |
 | Lint, typecheck, tests for the added code; reproducible evidence; dependency checks | Met | See Verification. |
-| Codex review of rendering/export risks | Round 1 done (2 blocking, 3 non-blocking, all resolved); round 2 pending | This handoff. |
+| Codex review of rendering/export risks | Done: round 1 (2 blocking, 3 non-blocking, resolved); round 2 (original findings resolved; R2-B1, R2-B2 fixed in `2f31604`; 3 non-blocking deferred) | `docs/reviews/M0-review.md` |
 
 ## Verification (owner's Mac, 2026-12-30)
 | Command | Result |
@@ -60,7 +64,9 @@ Out of scope: product scope, the round-1 accepted items, and redesigns. After th
 | `npm run check` (lint, typecheck, `jest --ci`, `expo-doctor`) | exit 0 at the round-2 head: see PROGRESS evidence log for the suite and test counts |
 | `npx expo export --platform android --platform ios` | exit 0 at `9ac5b0c`; Hermes bundles android 4.5 MB, ios 4.3 MB; fonts bundled |
 | iOS Release build, `npx expo run:ios --configuration Release` on the iOS 27.1 simulator (temporary id, never committed) | Build Succeeded, 0 errors, at `22fd225` |
-| Simulator D1–D13 | `docs/reviews/M0-simulator-report.md`. **Not device evidence** |
+| iOS Release **test build** at `2f31604` (`EXPO_PUBLIC_M0_LAB_AUTOMATION=1`, iOS 27.0 iPhone 18 Pro Max simulator) | Build Succeeded, 0 errors |
+| Simulator D1–D13 | Reproduced at `2f31604` with the corrected runner: `docs/reviews/M0-simulator-report.md`, "Third run". **Not device evidence** |
+| Ordinary bundle ignores automation | `npx expo export` at `2f31604`: gate compiled to `flag = undefined` without the flag |
 | GitHub Actions `ci.yml` | Never run (branch not pushed) |
 | Device checklist D1–D13 on physical devices | Not run |
 
@@ -78,7 +84,7 @@ Reproduce with: `npm ci && npm run check && npx expo export --platform android -
 - Native compile has succeeded only for the iOS simulator. The first Android and physical-iPhone builds may still expose native integration issues.
 - `expo-image-manipulator` logs `CVPixelBufferCreate err -6680` for ≥ 12 MP sources on the simulator; the import succeeds. Recheck on a device.
 - A text layer has one base direction (first strong character of the whole text); a Latin-led line inside Urdu-led multiline text is laid out RTL.
-- Lab automation (link and `Documents/m0-lab/command.json`) is lab-only test tooling; it goes away with the lab.
+- Lab automation (`Documents/m0-lab/command.json`, protocol 2) runs only in bundles built with `EXPO_PUBLIC_M0_LAB_AUTOMATION=1`. Its code is still present but unreachable in ordinary bundles. It goes away with the lab.
 - Font fallback for characters outside the two bundled fonts (emoji, other scripts) uses system fonts, which differ by device.
 - Export is synchronous on the JS thread; the UI pauses while it runs (measured in D11).
 - The lab is a disposable Gate 0 UI, not the M1 editor.

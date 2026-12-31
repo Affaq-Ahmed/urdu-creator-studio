@@ -1,6 +1,6 @@
 # M0 iOS simulator report
 
-**Status after Codex round 2 (2026-12-31): every automation-driven result below is UNVERIFIED.** Round 2 found that the runner and lab protocol used for both runs could not fail: a step that was never acknowledged still copied the previous step's artifact and the run exited 0 (R2-B2). A failed photo import could also be followed by an export reported as successful. No evidence of such a mix-up was found, and the committed files decode as described. But each artifact can't be shown to belong to its label, so the D2–D11 and D13 rows (and the preview-vs-export, gallery and memory figures) stay **UNVERIFIED until reproduced** with the corrected runner (`scripts/m0-simulator-run.sh` protocol 2) on a test build (`EXPO_PUBLIC_M0_LAB_AUTOMATION=1`). Still valid: the native builds succeeded, D1 (launch screenshots, no automation involved), D12 not applicable, and the app logs (no crash). The fixes are listed in `docs/reviews/M0-review.md`, "Implementation response to round 2".
+**Current simulator result: "Third run" below (2026-12-31, test build at `2f31604`, corrected runner).** All 19 results that Codex round 2 made UNVERIFIED were reproduced there, with every step acknowledged under its own command id and every export checked as fresh. The first two runs below are kept as history. They used the old runner, which could report a timed-out step as passed (R2-B2), so their automation-driven rows stay marked UNVERIFIED. The iPhone Duo simulator was deleted, so its rows were not rerun; the third run on iPhone 18 Pro Max replaces them.
 
 **Simulator results are not device evidence.** This report doesn't pass any physical-device check or Gate 0. M0 stays **BLOCKED: DEVICE VALIDATION**.
 
@@ -62,6 +62,37 @@ PASS means the behaviour was observed on the simulator. NOT TESTED means it wasn
 
 **Runner defect found and fixed:** the app keeps its state between runner invocations. A second run started with the previous run's panorama still loaded, so 13 of its 18 exports had a photo behind them. The runner now begins with a `D0-reset` step: sample 0, Nastaliq, centre, auto, clear photo. After the fix, a run was byte-identical to the first (18/18).
 
+## Third run (current): test build at `2f31604`, corrected runner
+| Item | Value |
+|---|---|
+| Date | 2026-12-31 |
+| Commit tested | `2f31604` (round-2 fixes R2-B1, R2-B2). Evidence was recorded in a later docs-only commit. |
+| Build | `EXPO_PUBLIC_M0_LAB_AUTOMATION=1 CI=1 npx expo run:ios --configuration Release --device "M0 iPhone 18 Pro Max" --no-bundler`. Incremental: it reused the existing `ios/` (prebuilt at `693f715` with the temporary id; no native dependency change since) and DerivedData. Build Succeeded, 0 errors, 3 script-phase warnings. The installed `main.jsbundle` is Hermes bytecode built after the commit; no Metro server ran. |
+| Simulator | "M0 iPhone 18 Pro Max", iPhone 18 Pro Max, iOS 27.0 (24A434), Xcode 27.1 |
+| Driver | `scripts/m0-simulator-run.sh "M0 iPhone 18 Pro Max" …` (protocol 2, fail-closed): 19 steps, exit 0, 18 fresh exports. D8, D10, D13 and the memory runs used single protocol-2 commands with the same id, ack and timeout rules (`tools/p2-step.sh`). |
+| Evidence | `docs/evidence/m0/ios-sim-iphone-18-pro-max-ios27.0-2f31604/`: `runner-results.tsv`, every acknowledgement (`acks/`), screenshots, `exports.sha256`, `exports-identity.txt`, `preview-vs-export.tsv`, `D11-memory.txt`, `D8-D9-D13-gallery.sha256.txt`, `D9-fixtures.txt`, `app-log-errors.txt`, `build-summary.txt` |
+
+All 18 fresh exports are **byte-identical** to the exports committed in `ios-sim-iphone-18-pro-max-ios27.0/exports/` (`exports-identity.txt`). The visual findings and Codex's independent decode of those files therefore apply to exactly these pixels, and each file now belongs provably to its labelled step.
+
+| Check | Result | Evidence |
+|---|---|---|
+| D1 | **PASS** (unchanged, no automation involved) | App launched from the test build; `screens/D0-reset.jpg` |
+| D2 Poetry and G1–G6, Nastaliq, centered | **PASS (render)** / **NOT TESTED (fluent reading)** | 7 steps `done`, fresh 1080×1920 PNGs. Auto direction RTL for samples 0–4, LTR for the Latin-led samples 5–6 |
+| D3 G5, G6 in Noto Sans | **PASS (render)** / **NOT TESTED (fluent reading)** | 2 steps `done` |
+| D4 Alignment | **PASS** | `D4-poetry-right`, `D4-poetry-left`, `D2-sample0` (center) |
+| D5 Multiline and overflow (automatable part) | **PASS** / **NOT TESTED (keyboard and paste)** | `overflows` is `True` only for `D5-overflow` |
+| D6 Photo import from fixture files (not the system picker or a camera) | **PASS** | Composed at 1920×2560, 2560×1920 and 6666×1200 from 3024×4032, 4032×3024 and 10000×1800 sources |
+| D7 PNG and JPEG export | **PASS** | 18 exports (15 PNG, 3 JPEG). Each was checked by the runner: produced by its own command, not used by an earlier step, newer than the command, 1080×1920 by `sips` |
+| Preview vs export | **PASS** | Full 1224×2176 preview against each export: mean absolute difference 0.10–2.83/255; ≤ 2.50 % of pixels differ by > 32, and 98.9–100 % of those lie within 2 px of an edge (antialiasing and resampling) |
+| D8 Save to gallery | **PARTIAL**: save **PASS**, viewing in Photos **NOT TESTED** | Add-photos granted: `IMG_0011.PNG` added to the simulator DCIM, SHA-256 identical to the export (`D8-gallery-IMG_0011.png`). The Photos app was not opened |
+| D9 Originals preserved | **PASS** | The 10 earlier DCIM files are unchanged after the save and the denied save. The three fixture copies are byte-identical to the source photos |
+| D10 Share | **PARTIAL**: sheet **PASS**, delivery **NOT TESTED** | `screens/D10-share-sheet.jpg`: the system sheet shows the latest export (JPEG, 131 KB); the command stays `running` while the sheet is open |
+| D11 Repeated exports with a photo | **PASS** (simulator, not representative hardware) | Runner stress step plus 5 stress runs with the 18 MP panorama: 60 exports in one process, all `done`. RSS 381 → 390 MB, peak 403 MB (`D11-memory.txt`) |
+| D12 | **NOT APPLICABLE** | Android only |
+| D13 iOS save permission denied | **PASS** | Add-photos revoked: save `failed` with "Allow photo access in Settings to save posters to your gallery."; DCIM unchanged |
+| Logs | **PASS** | No crash report and no JS exception. Only system noise: Core Animation handler, UIFocus, deprecated `statusBarFrame`, BoardServices XPC |
+| Ordinary build ignores automation (R2-B1) | **PASS (bundle level)** | Same commit: the default iOS and Android bundles compile the gate to `flag = undefined`; only the flagged bundle has `"1"` (`docs/PROGRESS.md`, 2026-12-31). No flagless native build was made |
+
 ## Observations for the re-review
 1. **`CVPixelBufferCreate err -6680` on import.** It is logged for 12 MP and 18 MP sources (4032×3024, 10000×1800) inside `expo-image-manipulator`. Import and composition succeed. Check on a device whether the decode falls back to a slower path. No code change made.
 2. **Superseded exports stay in the cache.** Each single Export creates a new file and keeps the previous one. The N3 paths are fixed: a stress run keeps one file (50 stress exports left 5 files), and a replaced photo is deleted within a session. Photo copies from a killed process also stay until iOS purges the cache. The review left bounded retention for editor reuse (M1), so no change was made.
@@ -85,6 +116,8 @@ EXPO_PUBLIC_M0_LAB_AUTOMATION=1 CI=1 npx expo run:ios --configuration Release --
 # <simulator> is a name, a UDID or "booted" (default: $M0_SIMULATOR, then the booted one);
 # the resolved name, model and iOS version are written to <out-dir>/simulator.txt
 scripts/m0-simulator-run.sh "M0 iPhone 18 Pro Max" <out-dir> <photo-dir>
+# Single commands (D8 save, D10 share, D13, memory), same protocol:
+# docs/evidence/m0/ios-sim-iphone-18-pro-max-ios27.0-2f31604/tools/p2-step.sh <out> <name> '"run":"save"' done
 ```
 
 The "M0 Render Lab" iPhone Duo simulator used for this report was deleted afterwards to recover disk space (2026-12-30). Its results stay in `docs/evidence/m0/ios-sim-iphone-duo-ios27.1/`. A later run on another simulator goes in a new evidence folder, e.g. `docs/evidence/m0/ios-sim-iphone-18-pro-max-ios27.0/` for the current "M0 iPhone 18 Pro Max" (iOS 27.0) simulator. Xcode 27.1's iOS 27.1 simulator runtimes are restricted to iPhone Duo, so the iPhone 18 Pro Max simulator uses the iOS 27.0 runtime.

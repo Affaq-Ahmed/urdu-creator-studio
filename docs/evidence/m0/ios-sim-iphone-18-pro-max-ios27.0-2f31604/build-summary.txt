@@ -1,0 +1,8 @@
+Commit: 2f31604 (fix(m0): gate lab automation to test builds and make it fail closed)
+Command: EXPO_PUBLIC_M0_LAB_AUTOMATION=1 CI=1 npx expo run:ios --configuration Release --device "M0 iPhone 18 Pro Max" --no-bundler
+Native project: existing ios/ (prebuild from 693f715, no native dependency change since) and existing DerivedData reused (incremental build)
+Temporary bundle id local.m0.urducreatorstudio (ios/ is generated and git-ignored; app.json unchanged)
+Result: exit 0, Build Succeeded, 0 error(s), 3 warning(s) (Xcode script-phase "ambiguous dependencies" notices)
+Installed main.jsbundle: Hermes bytecode v99, 4314160 bytes, built 2026-12-31 10:47 (+0500), after the 10:40 commit; no Metro server running during the run
+Simulator: M0 iPhone 18 Pro Max, iPhone 18 Pro Max, iOS 27.0 (24A434), Xcode 27.1 (27A9275)
+Disk: 17 GiB free on the data volume before the build
