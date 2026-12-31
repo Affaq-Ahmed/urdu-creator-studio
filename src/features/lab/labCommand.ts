@@ -25,8 +25,9 @@ export const labCommandIo: LabAutomationIo = {
     try {
       const file = commandFile();
       if (file.exists) file.delete();
+      return !commandFile().exists;
     } catch {
-      // A command that can't be deleted is still never run twice: its id is remembered.
+      return false; // not consumed: the controller rejects the command without running it
     }
   },
   async writeAck(ack: LabAck) {

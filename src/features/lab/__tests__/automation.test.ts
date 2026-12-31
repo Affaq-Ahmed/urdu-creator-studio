@@ -34,6 +34,7 @@ function fakeIo(initial: string | null) {
     read: jest.fn(() => text),
     consume: jest.fn(() => {
       text = null;
+      return true;
     }),
     writeAck: jest.fn(async (ack: LabAck) => {
       acks.push(ack);
@@ -196,5 +197,51 @@ describe('R2-B2: command execution fails closed', () => {
       ['run-1', 'running'],
       ['run-1', 'done'],
     ]);
+  });
+});
+
+describe('R2-B2 closure: fault probes', () => {
+  test('a command file that cannot be consumed is rejected, never executed, and does not replay after a restart', async () => {
+    // Codex probe: File.delete() fails with EACCES and leaves the unexpired command in place.
+    const io = fakeIo(command({ sample: '0', run: 'export-png' }));
+    io.consume.mockImplementation(() => false);
+    const ops = fakeOps();
+    await automationWith(io, ops).tick();
+    // A fresh controller (an app restart) finds the same file again.
+    await automationWith(io, ops).tick();
+    expect(ops.apply).not.toHaveBeenCalled();
+    expect(ops.runAction).not.toHaveBeenCalled();
+    expect(io.acks.map((a) => a.state)).toEqual(['rejected', 'rejected']);
+    expect(io.acks.every((a) => /could not be consumed/.test(a.error ?? ''))).toBe(true);
+    expect(io.acks.some((a) => a.state === 'done')).toBe(false);
+  });
+
+  test.each([
+    ['an object photo', { photo: { uri: `${FIXTURES}portrait.jpg` } }],
+    ['an array photo', { photo: [`${FIXTURES}portrait.jpg`] }],
+    ['a null photo', { photo: null }],
+    ['a boolean photo', { photo: true }],
+    ['a non-numeric photo width', { photo: `${FIXTURES}portrait.jpg`, pw: 'wide', ph: '4032' }],
+    ['a negative photo height', { photo: `${FIXTURES}portrait.jpg`, pw: '3024', ph: '-1' }],
+  ])('%s is rejected before any action runs', async (_label, fields) => {
+    // Codex probe: a non-scalar photo was dropped, the import skipped and the export reported done.
+    const io = fakeIo(command({ ...fields, run: 'export-png' }));
+    const ops = fakeOps();
+    await automationWith(io, ops).tick();
+    expect(io.acks).toHaveLength(1);
+    expect(io.acks[0]).toMatchObject({ commandId: 'run-1', state: 'rejected', result: null });
+    expect(io.acks[0].error).toMatch(/photo|pw|ph/);
+    expect(ops.apply).not.toHaveBeenCalled();
+    expect(ops.importPhoto).not.toHaveBeenCalled();
+    expect(ops.runAction).not.toHaveBeenCalled();
+  });
+
+  test('a run field of an unsupported type is rejected', async () => {
+    const io = fakeIo(command({ run: ['export-png'] }));
+    const ops = fakeOps();
+    await automationWith(io, ops).tick();
+    expect(io.acks[0]).toMatchObject({ state: 'rejected' });
+    expect(io.acks[0].error).toMatch(/run/);
+    expect(ops.runAction).not.toHaveBeenCalled();
   });
 });

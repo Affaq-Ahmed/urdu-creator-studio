@@ -7,9 +7,10 @@
  *
  * Protocol 2 (scripts/m0-simulator-run.sh is the client):
  * - The runner writes `Documents/m0-lab/command.json`: `{ id, expiresAt, ...link params }`.
- * - The app deletes the file before acting (each file is accepted at most once), refuses
- *   expired, malformed, repeated or unknown commands, and imports photos only from
- *   `Documents/m0-lab/photos/`.
+ * - The app deletes the file before acting and runs nothing if the delete fails, so a file
+ *   is executed at most once, across restarts too. It refuses expired, malformed
+ *   (including non-string fields and bad photo sizes), repeated or unknown commands, and
+ *   imports photos only from `Documents/m0-lab/photos/`.
  * - It acknowledges in `status.json`, correlated by `commandId`: `running`, then `done`,
  *   `failed` or `rejected`. A `done` export command carries the export that this command
  *   produced; a failed step stops the command (a failed import never reaches the export).
@@ -73,11 +74,19 @@ export function parseLabCommand(text: string, nowMs: number): Parsed {
   const params: Record<string, string> = {};
   for (const [key, v] of Object.entries(record)) {
     if (key === 'id' || key === 'expiresAt') continue;
-    if (typeof v === 'string' || typeof v === 'number') params[key] = String(v);
+    if (typeof v !== 'string' && typeof v !== 'number') {
+      return { ok: false, id, reason: `field "${key}" has an unsupported type` };
+    }
+    params[key] = String(v);
   }
   const link = parseLabLink(params);
   if (params.run !== undefined && !link.action) return { ok: false, id, reason: `unknown action "${params.run}"` };
   if (params.photo !== undefined && !link.photo) return { ok: false, id, reason: 'photo must be a local file URI' };
+  for (const key of ['pw', 'ph'] as const) {
+    if (params.photo !== undefined && params[key] !== undefined && !/^\d+$/.test(params[key])) {
+      return { ok: false, id, reason: `photo size ${key} must be a non-negative integer` };
+    }
+  }
   return { ok: true, command: { id, expiresAt, link } };
 }
 
@@ -135,8 +144,8 @@ export async function runLabCommand(
 
 export type LabAutomationIo = {
   read(): string | null;
-  /** Delete the command file. Called before a command runs, so it is accepted at most once. */
-  consume(): void;
+  /** Delete the command file; true only if it is gone. Nothing runs unless this succeeds. */
+  consume(): boolean;
   writeAck(ack: LabAck): Promise<void> | void;
 };
 
@@ -157,8 +166,13 @@ export function createLabAutomation(options: {
     if (!enabled || running || !isReady()) return;
     const text = io.read();
     if (text === null) return;
-    io.consume();
+    const consumed = io.consume();
     const parsed = parseLabCommand(text, now());
+    if (!consumed) {
+      const id = parsed.ok ? parsed.command.id : parsed.id;
+      await io.writeAck(ack(id, 'rejected', now(), { error: 'command file could not be consumed; not executed' }));
+      return;
+    }
     if (!parsed.ok) {
       await io.writeAck(ack(parsed.id, 'rejected', now(), { error: parsed.reason }));
       return;

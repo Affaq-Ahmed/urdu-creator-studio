@@ -1,6 +1,6 @@
 # M0 independent implementation review
 
-**Final implementation verdict: BLOCKED.** Round 2 found two blockers in the simulator tooling. **Gate 0 remains BLOCKED: DEVICE VALIDATION.** [Final round](#round-2)
+**Implementation verdict: BLOCKED.** Targeted verification closed R2-B1. R2-B2 remains open. **Gate 0 remains BLOCKED: DEVICE VALIDATION.** [Closure verification](#targeted-closure-verification)
 
 | Item | Result |
 | --- | --- |
@@ -162,3 +162,26 @@ Written by the implementation owner (Claude Code), 2026-12-31. This is not a thi
 - All earlier simulator results that used automation are marked **UNVERIFIED** in `M0-simulator-report.md` until they are reproduced with a test build and the corrected runner.
 
 **Gate 0 remains BLOCKED: DEVICE VALIDATION.**
+
+## Targeted closure verification
+
+2026-12-31. Implementation `2f31604`, simulator evidence `a47209d`. Verification is limited to R2-B1 and R2-B2. The evidence commit leaves application and runner code unchanged.
+
+### R2-B1 closed
+
+Ordinary bundles cannot activate lab automation through either former input channel. The root route has no automation deep-link handler, and both effects return before accessing the command directory or starting the controller unless `EXPO_PUBLIC_M0_LAB_AUTOMATION=1` was present at bundle time. Independently exported production JavaScript for Android and iOS with the flag unset and dotenv disabled. Both bundles call the gate with no argument and default it to `undefined`. The gate test also verified zero polls, reads, writes or actions when disabled. The separately opted-in simulator build exercised the file channel. [Route gate](../../src/app/index.tsx#L48) · [Guarded effects](../../src/app/index.tsx#L205) · [Gate test](../../src/features/lab/__tests__/automation.test.ts#L66)
+
+### R2-B2 remains open
+
+The original runner timeout and stale-export cases now fail, and a valid linked-photo command stops if the import fails. The focused regression tests cover these paths. Two additional fault checks reproduced false success within the same command protocol:
+
+1. **A failed consume can replay an accepted command.** A mocked native `File.delete()` returned `EACCES` and left the command in place. The first controller issued `done`. A fresh controller with the same unexpired file executed the action again and issued a second `done` for the same ID. The file adapter swallows the failure and the seen-ID set is local to one controller. Make successful consumption a prerequisite for dispatch. [File consume](../../src/features/lab/labCommand.ts#L24) · [Controller lifetime](../../src/features/lab/automation.ts#L143)
+2. **A malformed photo request can be reported as a successful export.** A command supplied a non-scalar `photo` value and a valid export action. The parser dropped the photo field before validation. The controller skipped import, ran the export and issued `done`. Reject present `photo` or `run` fields of unsupported types before converting parameters. The current failed-import test starts with a correctly typed URI. [Command validation](../../src/features/lab/automation.ts#L64) · [Dispatch](../../src/features/lab/automation.ts#L115)
+
+### Corrected simulator evidence accepted for the recorded run
+
+Independently correlated 19 runner rows with protocol-2 final acknowledgements, including the reset, and verified 18 distinct export references. Their filenames record creation during the new run. The new SHA-256 manifest matches all 18 archived 1080 × 1920 files that were independently decoded. The previously suspect D2 sample 1 has its own acknowledgement, reference and digest, distinct from sample 0. Verified the new gallery copy matches the D8 export and the digest manifest preserves the ten earlier entries. The D13 denial has a `failed` acknowledgement and leaves the gallery manifest unchanged. D10 records a `running` acknowledgement and a share-sheet screenshot. Delivery remains untested. This supports the corrected run's recorded results. [Build summary](../evidence/m0/ios-sim-iphone-18-pro-max-ios27.0-2f31604/build-summary.txt) · [Runner results](../evidence/m0/ios-sim-iphone-18-pro-max-ios27.0-2f31604/runner-results.tsv) · [Export hashes](../evidence/m0/ios-sim-iphone-18-pro-max-ios27.0-2f31604/exports.sha256) · [Gallery manifest](../evidence/m0/ios-sim-iphone-18-pro-max-ios27.0-2f31604/D8-D9-D13-gallery.sha256.txt)
+
+Lint, typecheck, all 16 focused Jest tests, Bash syntax, ShellCheck and both default JavaScript exports passed. Two temporary fault probes reproduced the remaining R2-B2 cases. No native build or simulator run was initiated for this verification.
+
+**Gate 0 remains BLOCKED: DEVICE VALIDATION.** The corrected simulator evidence leaves physical-device acceptance outstanding.
