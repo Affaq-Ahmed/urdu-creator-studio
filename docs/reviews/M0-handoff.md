@@ -1,6 +1,17 @@
 # M0 review handoff for Codex (`review-feature M0`)
 
-**State (2026-12-31): both review rounds are complete.** The round-2 blockers R2-B1 and R2-B2 are fixed in `2f31604` (see `docs/reviews/M0-review.md`, "Implementation response to round 2"). The simulator checks were reproduced on a test build of `2f31604` with the corrected runner (`docs/reviews/M0-simulator-report.md`, "Third run"). No further review round is planned; remaining questions go to the owner. Gate 0 stays **BLOCKED: DEVICE VALIDATION**.
+**State (2026-12-31):** R2-B1 is closed (Codex targeted closure verification). The two remaining R2-B2 fault probes are fixed in `bcb8e6e`. Gate 0 stays **BLOCKED** until review closure, the required CI checks and physical-device acceptance.
+
+## Targeted closure check for Codex (R2-B2 only)
+Verify only the two probes from "Targeted closure verification" in `docs/reviews/M0-review.md`, and append a short verdict there. Don't reopen R2-B1, the rendering findings or the simulator evidence. Don't start a broad review.
+
+- **Range:** `a47209d..bcb8e6e`. Code: `src/features/lab/automation.ts` (`parseLabCommand` field-type and photo-size checks; `createLabAutomation` dispatches only after `consume()` returns `true`), `src/features/lab/labCommand.ts` (`consume()` returns whether the file is gone). Tests: `src/features/lab/__tests__/automation.test.ts` ("R2-B2 closure: fault probes") and `src/features/lab/__tests__/labCommand.test.ts`.
+- **Probe 1 (unconsumable file):** `delete()` fails with EACCES and the command stays. Expected: `rejected` ("command file could not be consumed; not executed") from the first controller and from a fresh one. No `apply`, no action, no `done`.
+- **Probe 2 (malformed photo):** a non-scalar `photo` (object, array, null or boolean), a non-integer `pw`/`ph`, or a non-scalar `run`, together with a valid export action. Expected: one `rejected` acknowledgement, with nothing applied, imported or exported.
+- **Commands:** `npm ci && npm run check` (expect 11 suites, 83 tests, expo-doctor 20/20); `npx jest src/features/lab`; `bash -n scripts/m0-simulator-run.sh && shellcheck scripts/m0-simulator-run.sh`.
+- **Not done, by instruction:** no native rebuild or simulator rerun. The fix only adds rejections before execution, and the runner never sends those inputs.
+- **Device acceptance candidate:** `bcb8e6e`, built without `EXPO_PUBLIC_M0_LAB_AUTOMATION` (`docs/guides/M0-native-build-and-device-testing.md`).
+
 
 **Round 2 of 2 (final): re-review.** Round 1 findings are in `docs/reviews/M0-review.md` (reviewed head `2d574b4`). Append round-2 findings to that file under a `## Round 2` heading. Don't edit application code.
 
@@ -41,6 +52,8 @@ Out of scope: product scope, the round-1 accepted items, and redesigns. After th
 | `47b2534` | Simulator report, evidence, PROGRESS, this handoff, round-1 review file |
 | `693f715`, `ef0ae5f` | Runner resolves simulators by name; iPhone 18 Pro Max run (old runner, now history) |
 | `2f31604` | R2-B1/R2-B2: automation gated to test builds (`EXPO_PUBLIC_M0_LAB_AUTOMATION=1`), fail-closed protocol 2 and runner, regression tests (**simulator-tested build**) |
+| `a47209d` | Simulator checks reproduced on a test build of `2f31604` with the corrected runner |
+| `bcb8e6e` | R2-B2 closure: unconsumable and malformed commands are rejected before anything runs; fault-probe regression tests (**device acceptance candidate**) |
 
 ## Acceptance criteria (`docs/features/M0-urdu-rendering-spike.md`, PRD §4, §5, Gate 0)
 | Criterion | Status | Evidence / gap |

@@ -27,13 +27,14 @@ xcodebuild -version   # Mac only
 ```
 
 ## 2. Get the exact code
+**Acceptance candidate: `bcb8e6e`** (2026-12-31). Later commits on the branch may change only docs. After pulling, this must print nothing: `git diff --stat bcb8e6e HEAD -- src assets app.json package.json package-lock.json scripts`. If it prints anything, stop and ask the owner which commit to test. Record the commit you built in every evidence row.
 ```bash
 git fetch origin
 git switch feature/m0-urdu-rendering-spike
 git pull --ff-only
 git rev-parse --short HEAD     # record this commit in every evidence row
 npm ci
-npm run check                  # must exit 0: lint, typecheck, 34 tests, expo-doctor 20/20
+npm run check                  # must exit 0: lint, typecheck, 83 tests in 11 suites, expo-doctor 20/20
 ```
 Don't use `npm run -s check`: silent mode makes expo-doctor report 3 false failures.
 
@@ -50,6 +51,17 @@ After each prebuild, throw away the identifier it wrote into `app.json`:
 git restore app.json
 git status --short             # must show no tracked changes; android/ and ios/ are gitignored
 ```
+
+## Acceptance builds keep the simulator automation off
+The lab's simulator automation is compiled in only when `EXPO_PUBLIC_M0_LAB_AUTOMATION=1` is set at bundle time. Device acceptance builds must **not** set it. Before each acceptance build, in the same shell:
+```bash
+test -z "${EXPO_PUBLIC_M0_LAB_AUTOMATION:-}" || { echo "unset EXPO_PUBLIC_M0_LAB_AUTOMATION first"; false; }
+grep -s EXPO_PUBLIC_M0_LAB_AUTOMATION .env .env.* || echo "no .env sets the automation flag"   # must print the echo line
+# Same bundling as the release build, readable: the gate must be compiled to `flag = undefined`.
+npx expo export --platform android --platform ios --no-bytecode --no-minify --output-dir /tmp/m0-bundle-check
+grep -ho 'function labAutomationEnabled([^)]*)' /tmp/m0-bundle-check/_expo/static/js/*/entry-*.js   # both lines: flag = undefined
+```
+Record the output in the evidence. If any line shows `flag = "1"`, stop: that is a test build, not an acceptance build.
 
 ## 4. Android build (junior's laptop → owner's Android phone)
 Enable Developer options and USB debugging on the phone, connect it, and accept the RSA prompt.

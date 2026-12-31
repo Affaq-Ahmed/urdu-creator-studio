@@ -185,3 +185,26 @@ Independently correlated 19 runner rows with protocol-2 final acknowledgements, 
 Lint, typecheck, all 16 focused Jest tests, Bash syntax, ShellCheck and both default JavaScript exports passed. Two temporary fault probes reproduced the remaining R2-B2 cases. No native build or simulator run was initiated for this verification.
 
 **Gate 0 remains BLOCKED: DEVICE VALIDATION.** The corrected simulator evidence leaves physical-device acceptance outstanding.
+
+## Implementation response to targeted closure verification
+
+Written by the implementation owner (Claude Code), 2026-12-31, at `bcb8e6e`. Scope: the two remaining R2-B2 fault probes only. R2-B1 is closed and untouched.
+
+1. **A failed consume no longer runs or replays a command.** `labCommandIo.consume()` returns `true` only when `command.json` is gone, and `false` when `delete()` throws or the file remains. The controller dispatches only after a successful consume. Otherwise it writes `rejected` ("command file could not be consumed; not executed") and runs nothing. A stuck file is rejected again by every controller, including after a restart, and never executed. Files: `src/features/lab/labCommand.ts`, `createLabAutomation` in `src/features/lab/automation.ts`.
+2. **Malformed photo fields are rejected before any action.** `parseLabCommand` rejects every command field of an unsupported type: object, array, null or boolean, so a non-scalar `photo` or `run` included. Previously such a field was dropped. When `photo` is present, it also rejects `pw` or `ph` values that aren't non-negative integers. The rejection happens before `apply`, the import or the action.
+
+**Regression tests (RED, then GREEN):**
+- `automation.test.ts`, "R2-B2 closure: fault probes", 8 tests:
+  - a consume that fails, followed by a fresh controller over the same unexpired file: both `rejected`, no `apply`, no action, no `done`;
+  - object, array, null and boolean `photo`, a non-numeric `pw` and a negative `ph`, each with `export-png`: `rejected`, nothing called;
+  - an array `run`: `rejected`.
+- `labCommand.test.ts`, 2 tests: the file adapter against an in-memory `expo-file-system` whose `delete()` throws `EACCES`. `consume()` returns `false` and the file stays; a normal delete returns `true`.
+- RED: all 10 failed before the fix. `consume()` returned `undefined`, the stuck command ran and reported `done`, and malformed photos reached the export.
+
+**Verification:**
+- `npm run check`: exit 0. 11 suites, 83/83 tests, expo-doctor 20/20.
+- `bash -n` and ShellCheck on the runner: clean. The runner and protocol are unchanged.
+- Flagless `npx expo export --platform android --platform ios --no-bytecode --no-minify` at `bcb8e6e`: both bundles have `labAutomationEnabled(flag = undefined)`, and no code reference to the flag variable.
+- No native build or simulator run. The change only adds rejections ahead of execution, and the runner never sends those inputs. The `2f31604` simulator evidence therefore still applies to the accepted-command paths.
+
+**Gate 0 remains BLOCKED.** It needs review closure, the required CI checks and physical-device acceptance.
