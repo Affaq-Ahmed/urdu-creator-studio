@@ -1,0 +1,107 @@
+{
+  "run_id": "workflow-demo-20261231T093955Z-90959-6421",
+  "feature": "workflow-demo",
+  "created_at": "2026-12-31T09:39:55Z",
+  "status": "needs-human",
+  "max_reviews": 2,
+  "gates": [
+    {
+      "candidate": "34bca0e4d2b50f6152763d0c1c018c8bd20b5ef8",
+      "at": "2026-12-31T09:40:34Z",
+      "passed": true,
+      "results": [
+        {
+          "name": "check",
+          "command": "npm run check",
+          "exit": 0,
+          "log": ".git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/gate-1-check-094000.log"
+        }
+      ]
+    },
+    {
+      "candidate": "0503f01d123cb22ecb04cb9d6d47a513f2acfd02",
+      "at": "2026-12-31T09:45:54Z",
+      "passed": true,
+      "results": [
+        {
+          "name": "check",
+          "command": "npm run check",
+          "exit": 0,
+          "log": ".git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/gate-1-check-094521.log"
+        }
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "number": 1,
+      "base": "23432aaf7b42777a10272967bede4c345768516f",
+      "candidate": "34bca0e4d2b50f6152763d0c1c018c8bd20b5ef8",
+      "started_at": "2026-12-31T09:40:40Z",
+      "outcome": "BLOCKED",
+      "prompt_file": ".git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/review-1.prompt.md",
+      "result_file": ".git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/review-1.result.json",
+      "log_file": ".git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/review-1.log",
+      "reason": "",
+      "finished_at": "2026-12-31T09:41:24Z",
+      "findings": [
+        {
+          "id": "R1-B1",
+          "severity": "medium",
+          "blocking": true,
+          "category": "acceptance-evidence",
+          "title": "Documented Jest totals disagree with the candidate\u2019s gate log",
+          "file": "docs/workflow-demo/evidence.md",
+          "line": 4,
+          "evidence": "The evidence reports 83 passed tests in 11 suites. The candidate\u2019s `gate-1-check-094000.log` reports 12 passed suites on line 24 and 98 passed tests on line 25. Criterion 1 requires the exact totals from that log.",
+          "reproduction": "Run `git show 34bca0e4d2b50f6152763d0c1c018c8bd20b5ef8:docs/workflow-demo/evidence.md` and compare the Jest bullet with `rg -n '^Test Suites:|^Tests:' .git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/gate-1-check-094000.log`.",
+          "recommendation": "Record 98 passed tests in 12 passed suites."
+        },
+        {
+          "id": "R1-B2",
+          "severity": "low",
+          "blocking": true,
+          "category": "acceptance-evidence",
+          "title": "The evidence omits the source log filename",
+          "file": "docs/workflow-demo/evidence.md",
+          "line": 5,
+          "evidence": "The source bullet refers generically to the `check` gate log. Criterion 2 in `docs/workflow-demo/README.md:7` requires naming the specific log, which the wrapper identifies as `gate-1-check-094000.log`.",
+          "reproduction": "Run `git show 34bca0e4d2b50f6152763d0c1c018c8bd20b5ef8:docs/workflow-demo/evidence.md` and compare its source bullet with the `log` field in `.git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/state.json`.",
+          "recommendation": "Name `gate-1-check-094000.log` in the source bullet."
+        }
+      ],
+      "missing_evidence": [],
+      "deferred": [],
+      "summary": "The wrapper recorded exit 0 for the candidate\u2019s `npm run check`. The demo evidence gives incorrect Jest totals and omits the required log filename."
+    },
+    {
+      "number": 2,
+      "base": "23432aaf7b42777a10272967bede4c345768516f",
+      "candidate": "0503f01d123cb22ecb04cb9d6d47a513f2acfd02",
+      "started_at": "2026-12-31T09:45:58Z",
+      "outcome": "BLOCKED",
+      "prompt_file": ".git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/review-2.prompt.md",
+      "result_file": ".git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/review-2.result.json",
+      "log_file": ".git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/review-2.log",
+      "reason": "",
+      "finished_at": "2026-12-31T09:46:35Z",
+      "findings": [
+        {
+          "id": "R2-B1",
+          "severity": "low",
+          "blocking": true,
+          "category": "acceptance-evidence",
+          "title": "Evidence cites the previous candidate\u2019s gate log",
+          "file": "docs/workflow-demo/evidence.md",
+          "line": 5,
+          "evidence": "The README requires the source log for the reviewed candidate. Line 5 cites `gate-1-check-094000.log` for `34bca0e`. The wrapper recorded `gate-1-check-094521.log` for `0503f01`. Both logs report the same Jest totals.",
+          "reproduction": "Run `git show 0503f01d123cb22ecb04cb9d6d47a513f2acfd02:docs/workflow-demo/evidence.md` and compare its source filename with the path in `.git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/gates-20261231T094521Z.tsv`.",
+          "recommendation": "Update the source line to name the wrapper-recorded gate log for the candidate being reviewed."
+        }
+      ],
+      "missing_evidence": [],
+      "deferred": [],
+      "summary": "R1-B1 is fixed. The candidate\u2019s `npm run check` exited 0 with 98 tests passed in 12 suites. R1-B2 remains open because the evidence names the previous candidate\u2019s gate log."
+    }
+  ]
+}

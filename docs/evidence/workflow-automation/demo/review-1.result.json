@@ -1,0 +1,36 @@
+{
+  "run_id": "workflow-demo-20261231T093955Z-90959-6421",
+  "review_number": 1,
+  "base_commit": "23432aaf7b42777a10272967bede4c345768516f",
+  "candidate_commit": "34bca0e4d2b50f6152763d0c1c018c8bd20b5ef8",
+  "verdict": "BLOCKED",
+  "summary": "The wrapper recorded exit 0 for the candidate’s `npm run check`. The demo evidence gives incorrect Jest totals and omits the required log filename.",
+  "findings": [
+    {
+      "id": "R1-B1",
+      "severity": "medium",
+      "blocking": true,
+      "category": "acceptance-evidence",
+      "title": "Documented Jest totals disagree with the candidate’s gate log",
+      "file": "docs/workflow-demo/evidence.md",
+      "line": 4,
+      "evidence": "The evidence reports 83 passed tests in 11 suites. The candidate’s `gate-1-check-094000.log` reports 12 passed suites on line 24 and 98 passed tests on line 25. Criterion 1 requires the exact totals from that log.",
+      "reproduction": "Run `git show 34bca0e4d2b50f6152763d0c1c018c8bd20b5ef8:docs/workflow-demo/evidence.md` and compare the Jest bullet with `rg -n '^Test Suites:|^Tests:' .git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/gate-1-check-094000.log`.",
+      "recommendation": "Record 98 passed tests in 12 passed suites."
+    },
+    {
+      "id": "R1-B2",
+      "severity": "low",
+      "blocking": true,
+      "category": "acceptance-evidence",
+      "title": "The evidence omits the source log filename",
+      "file": "docs/workflow-demo/evidence.md",
+      "line": 5,
+      "evidence": "The source bullet refers generically to the `check` gate log. Criterion 2 in `docs/workflow-demo/README.md:7` requires naming the specific log, which the wrapper identifies as `gate-1-check-094000.log`.",
+      "reproduction": "Run `git show 34bca0e4d2b50f6152763d0c1c018c8bd20b5ef8:docs/workflow-demo/evidence.md` and compare its source bullet with the `log` field in `.git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/state.json`.",
+      "recommendation": "Name `gate-1-check-094000.log` in the source bullet."
+    }
+  ],
+  "missing_evidence": [],
+  "deferred": []
+}
