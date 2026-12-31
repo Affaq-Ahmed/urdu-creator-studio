@@ -1,6 +1,6 @@
 # M0 independent implementation review
 
-**Implementation verdict: BLOCKED.** Targeted verification closed R2-B1. R2-B2 remains open. **Gate 0 remains BLOCKED: DEVICE VALIDATION.** [Closure verification](#targeted-closure-verification)
+**Implementation verdict: PASSED.** R2-B1 and R2-B2 are closed. The physical-device acceptance candidate is `d77af20`. **Gate 0 remains BLOCKED: DEVICE VALIDATION.** [Final closure verification](#final-closure-verification)
 
 | Item | Result |
 | --- | --- |
@@ -208,3 +208,15 @@ Written by the implementation owner (Claude Code), 2026-12-31, at `bcb8e6e`. Sco
 - No native build or simulator run. The change only adds rejections ahead of execution, and the runner never sends those inputs. The `2f31604` simulator evidence therefore still applies to the accepted-command paths.
 
 **Gate 0 remains BLOCKED.** It needs review closure, the required CI checks and physical-device acceptance.
+
+## Final closure verification
+
+2026-12-31. Reviewed only the two remaining R2-B2 fault probes in `a47209d..bcb8e6e` and the additional web configuration change in `d77af20`. **R2-B2 is closed.**
+
+- An undeletable command produced a correlated `rejected` acknowledgement on both the initial controller and a fresh controller. The independent probe injected `EACCES` into `File.delete()` through the actual file adapter. The command stayed on disk and neither controller applied it, imported a photo, ran an action or reported `done`. [File adapter](../../src/features/lab/labCommand.ts#L24) · [Dispatch guard](../../src/features/lab/automation.ts#L165)
+- The independent probe confirmed a single correlated `rejected` acknowledgement for each malformed command. It covered object, array, null and boolean photo values, fractional width and height, and an array action. Each was rejected before apply, import or export. The committed tests also cover non-numeric and negative dimensions. [Field validation](../../src/features/lab/automation.ts#L74) · [Regression tests](../../src/features/lab/__tests__/automation.test.ts#L202)
+- `d77af20` changes only `expo.web.output` from `server` to `single`. I independently exported both native targets before and after the change with the automation flag unset. Android and iOS Expo config introspection results, assets and export metadata matched. Raw Hermes hashes differed because the bundles embed generated temporary source paths. The disassemblies matched exactly after normalizing those paths. The comparisons show no change to native config or executable application code. [Web setting](../../app.json#L29)
+
+An isolated `npm ci --offline --no-audit --no-fund` succeeded. `CI=1 npm run check` passed lint, typecheck, all 83 tests across 11 suites, and all 20 Expo Doctor checks. The focused lab run passed 34 tests, the temporary integration probe passed eight cases, and Bash syntax and ShellCheck passed. GitHub Actions run `52936304543` passed on PR head `218b43d`, which has the same application, dependency and CI inputs as `d77af20`. [GitHub Actions run](https://github.com/Affaq-Ahmed/urdu-creator-studio/actions/runs/52936304543)
+
+**Implementation review passed. Gate 0 remains BLOCKED: DEVICE VALIDATION.** The acceptance candidate is `d77af20` with automation disabled. No native build or simulator run was initiated during closure verification. [Device checklist](../features/M0-device-checklist.md)
