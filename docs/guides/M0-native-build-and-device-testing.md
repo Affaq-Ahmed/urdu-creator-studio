@@ -27,7 +27,7 @@ xcodebuild -version   # Mac only
 ```
 
 ## 2. Get the exact code
-**Acceptance candidate: `bcb8e6e`** (2026-12-31). Later commits on the branch may change only docs. After pulling, this must print nothing: `git diff --stat bcb8e6e HEAD -- src assets app.json package.json package-lock.json scripts`. If it prints anything, stop and ask the owner which commit to test. Record the commit you built in every evidence row.
+**Acceptance candidate: `d77af20`** (2026-12-31; app code identical to the reviewed `bcb8e6e`, plus a web-only dev-server config fix). Later commits on the branch may change only docs. After pulling, this must print nothing: `git diff --stat d77af20 HEAD -- src assets app.json package.json package-lock.json scripts`. If it prints anything, stop and ask the owner which commit to test. Record the commit you built in every evidence row.
 ```bash
 git fetch origin
 git switch feature/m0-urdu-rendering-spike
@@ -70,7 +70,7 @@ adb devices                                   # phone listed as "device"
 npx expo prebuild --platform android --clean  # enter local.m0.urducreatorstudio
 git restore app.json
 ```
-- **Debugging build** (dev client + Metro on the laptop): `npx expo run:android --device`
+- **Debugging build** (dev client + Metro on the laptop): `npx expo run:android --device`. The QR code from `npm run start` opens only in this development build, not in a Release build or Expo Go. Debugging builds are never acceptance evidence.
 - **Acceptance build** (standalone, no Metro; use it for D1–D13, including timing and memory):
   ```bash
   npx expo run:android --variant release --device
