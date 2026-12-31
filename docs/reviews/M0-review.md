@@ -1,5 +1,7 @@
 # M0 independent implementation review
 
+**Final implementation verdict: BLOCKED.** Round 2 found two blockers in the simulator tooling. **Gate 0 remains BLOCKED: DEVICE VALIDATION.** [Final round](#round-2)
+
 | Item | Result |
 | --- | --- |
 | Round | 1 of 2 |
@@ -45,3 +47,118 @@
 ## Physical-device evidence pending
 
 No native builds or device checks were run in this review. Native compilation and applicable D1–D13 evidence are still pending for the required device classes. Record fluent-reader checks for Urdu joining, punctuation, clipping, alignment and fallback. Compare the real-photo preview against both saved 1080 × 1920 exports, open and share them, and confirm the gallery original is unchanged. Collect a peak during the representative Android import/export run and a post-run baseline for D12. The second Android class remains unassigned in PROGRESS. Keep M1 paused while Gate 0 is blocked. [Device checklist](../features/M0-device-checklist.md) · [Build and evidence guide](../guides/M0-native-build-and-device-testing.md) · [Progress](../PROGRESS.md)
+
+## Round 2
+
+| Item | Result |
+| --- | --- |
+| Round | 2 of 2, final |
+| Branch | `feature/m0-urdu-rendering-spike` |
+| Milestone base | `2b9e625` (`main`) |
+| Reviewed range | `2d574b4..ef0ae5f` |
+| Implementation review | **BLOCKED** on R2-B1 and R2-B2 |
+| Gate 0 | **BLOCKED: DEVICE VALIDATION** |
+
+### Implementation blockers
+
+1. **R2-B1. Automation is active in ordinary production builds.** The root route always starts the one-second command-file poll, reads router parameters and dispatches automation actions. Status mirroring starts whenever the lab directory exists and includes the current text and file paths. The app registers its URL scheme in the shared config. The parser allowlists actions and rejects non-file photo URIs, while accepting any `file://` URI the app can read. The sandbox constrains the command file; the external URL path is independently reachable. Both default production Hermes bundles contain the automation, and a JS component probe with `__DEV__ = false` and a simulated physical-device flag still polled and dispatched a benign export. A nonce is remembered only within the mounted screen. The runner's exit trap removed the file in the probe, but a file left after an unclean stop can replay on launch. Make both input channels, polling and status mirroring default-off behind an explicit test-build opt-in that also supports simulator Release builds. Restrict fixture imports to the test fixture directory and consume each accepted file command once. Verify that an ordinary production build ignores both channels. [Root route polling](../../src/app/index.tsx#L69) · [Dispatch and status](../../src/app/index.tsx#L183) · [File protocol](../../src/features/lab/labCommand.ts#L24) · [Link parser](../../src/features/lab/labLink.ts#L44) · [URL scheme](../../app.json#L8) · [Runner cleanup](../../scripts/m0-simulator-run.sh#L46)
+2. **R2-B2. A failed simulator step can generate successful-looking evidence.** The runner breaks out of its wait loop on timeout and then copies the last status and export without validating the nonce again. In a probe using the actual script with a stubbed simulator, D2 sample 1 never acknowledged its command. The script logged `TIMEOUT`, copied D2 sample 0's artifact under the sample 1 name, recorded the prior success and exited 0. Separately, a JS component probe rejected a linked-photo import. The queued export ran with no photo and cleared the import error, then reported that command as ready and successful. Stop the command on an import error. Have the runner fail on timeout, a command error or a missing fresh export. Use a per-run nonce prefix and read one validated status snapshot per step. Cover both failure paths with a runner or dispatch test. Existing artifacts were checked separately below. [Runner wait and artifact capture](../../scripts/m0-simulator-run.sh#L60) · [Error handling](../../src/app/index.tsx#L109) · [Queued import and action](../../src/app/index.tsx#L202)
+
+### Resolution of the five original findings
+
+| Finding | Round-2 verification |
+| --- | --- |
+| B1, G6 punctuation | **Resolved for M0 samples.** The screen uses `buildLabScene` in Auto mode and keeps explicit overrides. The tests exercise real CanvasKit placement for G6, G5, RTL punctuation and Urdu digit order in both primary fonts. Both simulator sets contain G6 exports with the period at the visual end. The Auto edge case below is separate from the original sample defect. [Lab scene](../../src/features/lab/labScene.ts#L14) · [Glyph-order tests](../../src/features/lab/__tests__/labScene.test.ts#L29) |
+| B2, partial export on failed writes | **Resolved.** Cleanup can only target the successfully created file for the current attempt. The tests inject a partial write, verify that the previous bytes survive and that the original error is retained even if deletion fails. [Write and cleanup](../../src/features/export/saveShare.ts#L11) · [Failure tests](../../src/features/export/__tests__/writeExport.test.ts#L69) |
+| N1, photo decode memory | **Addressed in the normal known-size import path.** The 18 MP panorama is capped at `6666 × 1200`. The importer passes bounds into the decoder before resize and releases both Expo image references. The sizing tests cover the cap, ratio and ordinary photos. A 4096 px box is used for unknown dimensions, and the SDK can fall back from bounded decode. The iOS import logs still show `CVPixelBufferCreate err -6680` for large fixtures. Actual decode peaks and camera inputs remain device checks. [Sizing](../../src/media/compositionSize.ts#L11) · [Import and release](../../src/media/pickPhoto.ts#L34) · [Sizing tests](../../src/media/__tests__/compositionSize.test.ts#L22) |
+| N2, Android permission behavior | **Addressed in configuration and checklist.** Expo introspection produced removal markers for both broad image-read permissions. D13 now distinguishes modern Android save without a prompt, legacy Android and iOS add-only permission. The merged Android manifest and on-device behavior remain unverified. [Android config](../../app.json#L21) · [D13](../features/M0-device-checklist.md#L36) |
+| N3, cache lifecycle | **Addressed on successful stress and photo-replacement paths.** The stress loop discards intermediates and preserves the final export. Photo replacement or clear deletes the app-owned composition copy. Broader retention for superseded single exports was explicitly deferred. See the failed-run residual below. [Photo cleanup](../../src/app/index.tsx#L81) · [Stress cleanup](../../src/app/index.tsx#L142) |
+
+The rendering entry point and export encoder are unchanged from the round-1 head. The lab still draws preview and export through the shared scene. The parser unit tests check input handling. They do not exercise production gating, cross-launch replay, command sequencing or the runner's success criteria. The missing-nonce test proves only that a file without a nonce is ignored.
+
+### Non-blocking findings
+
+1. **Auto direction can misread pasted Unicode direction controls.** A direct probe passed a leading U+200F RIGHT-TO-LEFT MARK followed by Latin text and obtained LTR. A leading U+200E LEFT-TO-RIGHT MARK followed by Urdu obtained RTL. An isolated Latin run can also determine the outer Urdu paragraph's base direction. The helper approximates Unicode P2–P3 using block ranges and letter case. The original samples pass, and the lab offers explicit direction. Describe the lab heuristic accurately and cover directional marks and isolates if reusing Auto in the editor. [Direction helper](../../src/rendering/bidi.ts#L25) · [Unicode P2–P3](https://www.unicode.org/reports/tr9/#The_Paragraph_Level)
+2. **An interrupted stress loop can leave its last successful intermediate in cache.** If a later iteration throws, cleanup inside the loop is skipped and `setLastExport` is never reached. The previously selected export is preserved and the failed write's own partial file is handled by B2. Clean up the uncommitted intermediate on failure when tightening editor cache retention. [Stress loop](../../src/app/index.tsx#L142)
+3. **A few simulator claims need narrower evidence labels.** D6 exercises synthetic fixture files through `importPhoto`. It does not exercise the system picker or real camera files. D8 proves gallery insertion and a matching file. Opening Photos is listed as untested, so the full D8 checklist remains partial. The committed artifacts support the cross-simulator hashes and saved copy. The within-simulator comparisons, native-resolution preview metrics, and all nine originals' before/after hashes are reported summaries. The raw pairs and original hash manifests needed to reproduce those figures are absent from the checked-in evidence. This limits independent verification of those figures. [Runner fixtures](../../scripts/m0-simulator-run.sh#L87) · [Simulator report](M0-simulator-report.md#results) · [Comparison summary](../evidence/m0/ios-sim-iphone-18-pro-max-ios27.0/comparison-summary.txt)
+
+### Simulator evidence and commit attribution
+
+- The reported build source commits are `22fd225` for the iPhone Duo on iOS 27.1 and `693f715` for the iPhone 18 Pro Max on iOS 27.0. Git shows identical `src/`, app config and package files at both builds and the reviewed head `ef0ae5f`. The latest commit adds the D0 runner reset and the committed iPhone 18 Pro Max evidence. The app revision and runner revision are separate. Build success is recorded in the committed summaries. [Simulator report](M0-simulator-report.md#run) · [Duo build summary](../evidence/m0/ios-sim-iphone-duo-ios27.1/build-summary.txt) · [18 Pro Max build summary](../evidence/m0/ios-sim-iphone-18-pro-max-ios27.0/build-summary.txt)
+- Independently decoded all 36 committed exports. Each simulator set contains 15 PNG files and 3 JPEG files at 1080 × 1920. The 18 corresponding pairs have matching SHA-256 values. Each saved gallery PNG also matches its source export byte-for-byte. The denial status records the expected message after permission revocation. D10 records the share sheet opening, with delivery untested. The 18 Pro Max memory log records five stress runs in one simulator process and the stated 367 → 431 → 406 MB RSS snapshots. [Duo runner results](../evidence/m0/ios-sim-iphone-duo-ios27.1/runner-results.tsv) · [18 Pro Max runner results](../evidence/m0/ios-sim-iphone-18-pro-max-ios27.0/runner-results.tsv) · [18 Pro Max memory log](../evidence/m0/ios-sim-iphone-18-pro-max-ios27.0/D11-memory.txt)
+
+### Round-2 automated checks
+
+| Command or check | Independent result |
+| --- | --- |
+| `npm run lint && npm run typecheck` | Exit 0. |
+| `npm test -- --ci --watchman=false --runInBand` | Exit 0. All 60 tests across 9 suites passed. |
+| Cached Expo Doctor 1.21.9, `--verbose` with network access | Exit 0. 20/20 checks passed. |
+| `npm ci --dry-run --ignore-scripts --offline --no-audit` and `EXPO_OFFLINE=1 CI=1 npx --no-install expo install --check` | Both exit 0. |
+| `CI=1 EXPO_NO_TELEMETRY=1 npx --no-install expo export --platform android --platform ios --output-dir <temporary directory>` | Exit 0. Both production bundles and fonts exported. Automation literals found in both Hermes bundles. |
+| `npx --no-install expo config --type introspect --json` | Exit 0. Verified the scheme and Android permission removal markers. |
+| `bash -n scripts/m0-simulator-run.sh` and `shellcheck scripts/m0-simulator-run.sh` | Both exit 0. |
+| Out-of-repo JS component and shell probes | Two component assertions reproduced production dispatch and a successful export after linked import failed. A stubbed simulator run reproduced stale artifact capture and exit 0 after a timeout. A direct JS probe confirmed the Auto edge cases. |
+| `git diff --check 2d574b4..ef0ae5f` | One trailing tab in the committed D0 TSV row, where the final field is empty. No other diff-check findings. |
+
+### Outstanding physical-device evidence
+
+**Gate 0 stays BLOCKED: DEVICE VALIDATION.** No native builds, new simulator runs or physical-device checks were started for round 2. Complete applicable D1–D13 on lower-mid-range Android, modern Android and a physical iPhone. Bring back the fluent reader's preview and export verification, keyboard and paste results, real camera photo import, opened gallery images, delivered share files, source preservation, Android import/export peak and post-run memory, and D13 by platform and API level. The second Android class is still unassigned. The implementation owner should resolve R2-B1 and R2-B2 and record verification before approving the implementation. This is the final independent review round. Keep M1 paused until Gate 0 passes. [Checklist](../features/M0-device-checklist.md) · [Build guide](../guides/M0-native-build-and-device-testing.md) · [Progress](../PROGRESS.md)
+
+## Implementation response to round 2
+
+Written by the implementation owner (Claude Code), 2026-12-31. This is not a third review round. Scope: R2-B1 and R2-B2 only. The non-blocking round-2 findings are deferred as written.
+
+### R2-B1: automation is now a test-build opt-in
+- **Gate.** `labAutomationEnabled()` in `src/features/lab/automation.ts` is true only when the bundle is built with `EXPO_PUBLIC_M0_LAB_AUTOMATION=1`. babel-preset-expo inlines the value at bundle time, so the flag also works for a Release-configured simulator binary.
+- **Disabled builds do nothing.** With the gate off, the lab starts no timer and never reads, consumes or writes `Documents/m0-lab/*`. Status is written only as command acknowledgements, and only in test builds.
+- **Link channel removed.** The router-link input channel (`useLocalSearchParams`) is gone. The URL scheme stays; Expo Router needs it, and it no longer drives the lab.
+- **No replay.** The app deletes each command file before acting on it. It rejects repeated ids, expired commands (`expiresAt`), malformed commands, unknown actions and non-file photo URIs.
+- **Fixture photos only.** Photos import only from directly inside `Documents/m0-lab/photos/` (no subfolders, no dot segments, including percent-encoded ones).
+- **Bundle check** (`npx expo export --no-bytecode --no-minify`):
+  - The default iOS and Android bundles compile the gate to `function labAutomationEnabled(flag = undefined)`.
+  - With the flag set, it compiles to `flag = "1"`.
+  - In the default bundle the variable name appears only in comments.
+  - The automation code is still present in production bundles, but unreachable behind the constant-false gate.
+
+### R2-B2: the protocol and the runner fail closed
+- **App side** (`runLabCommand`, protocol 2):
+  - Each command gets a `running` acknowledgement, then exactly one final `done`, `failed` or `rejected`, all correlated by `commandId`.
+  - A failed photo import fails the command and skips its action.
+  - An action error is propagated: `run()` now returns its outcome instead of only setting UI state.
+  - An export or stress command is `done` only if that action returned the export it produced; otherwise it fails.
+- **Runner side** (`scripts/m0-simulator-run.sh`):
+  - Command ids are unique per run (`m0-<ms>-<pid>-<n>`).
+  - The runner reads one validated status snapshot per step, for that id only, and keeps it as `<step>.ack.json`.
+  - It exits non-zero at the first timeout, failed or rejected command, missing export, export already used by an earlier step, export older than its command, or export that isn't 1080×1920.
+  - Nothing is copied for a failed step. The runner is shellcheck-clean.
+
+### Regression tests (RED, then GREEN)
+- `src/features/lab/__tests__/automation.test.ts` (10 tests):
+  - gate values;
+  - a disabled automation never polls, reads, consumes, writes or acts;
+  - consume-once and no replay;
+  - rejected commands; fixture restriction;
+  - a failed import skips the export;
+  - an export without a fresh result fails;
+  - action errors propagate;
+  - correlated acknowledgements.
+
+  RED: the module didn't exist.
+- `scripts/__tests__/m0-simulator-run.test.ts` (6 tests) runs the real script against stubbed `xcrun`/`sips` and a scripted fake app:
+  - a complete run passes;
+  - a never-acknowledged step fails at its timeout with no artifact;
+  - an acknowledgement of an earlier command is ignored;
+  - a reused export fails;
+  - an export step with no export fails;
+  - a failed import fails the run.
+
+  RED: against the previous runner (waits cut to 2 s so it finishes), the never-acknowledged scenario exited 0, which reproduces the round-2 probe.
+- The old nonce-protocol test (`labCommand.test.ts`) was removed with the protocol.
+
+### Verification
+- `npm run check`: exit 0. 10 suites, 73/73 tests, expo-doctor 20/20. Runner suite 6/6 on three consecutive runs, about 14 s each.
+- No native build and no simulator run (by instruction). The corrected protocol is **not yet exercised on a simulator**.
+- All earlier simulator results that used automation are marked **UNVERIFIED** in `M0-simulator-report.md` until they are reproduced with a test build and the corrected runner.
+
+**Gate 0 remains BLOCKED: DEVICE VALIDATION.**

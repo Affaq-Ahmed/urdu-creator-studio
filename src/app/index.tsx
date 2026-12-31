@@ -4,8 +4,7 @@
  */
 import { Canvas, Group, Picture, useFonts, type SkImage } from '@shopify/react-native-skia';
 import * as Device from 'expo-device';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -22,8 +21,15 @@ import { UserFacingError } from '@/errors';
 import { File } from 'expo-file-system';
 
 import { discardQuietly, saveToGallery, shareFile, writeExport } from '@/features/export/saveShare';
-import { readLabCommand, writeLabStatus } from '@/features/lab/labCommand';
-import { parseLabLink, type LabAction } from '@/features/lab/labLink';
+import {
+  createLabAutomation,
+  labAutomationEnabled,
+  type ExportRef,
+  type LabPhoto,
+  type Outcome,
+} from '@/features/lab/automation';
+import { labCommandIo, labFixtureDirUri } from '@/features/lab/labCommand';
+import type { LabAction } from '@/features/lab/labLink';
 import { buildLabScene, type LabDirection } from '@/features/lab/labScene';
 import { importPhoto, loadSkImage, pickPhoto, type PickedPhoto } from '@/media/pickPhoto';
 import { recordScenePicture, type SceneResources } from '@/rendering/drawScene';
@@ -39,12 +45,19 @@ const SIZE = OUTPUT_PRESETS['9:16'];
 const ALIGNS: TextLayer['align'][] = ['right', 'center', 'left'];
 const FONTS: FontId[] = ['noto-nastaliq-urdu', 'noto-sans'];
 const DIRECTIONS: LabDirection[] = ['auto', 'rtl', 'ltr'];
+/** Test builds only (EXPO_PUBLIC_M0_LAB_AUTOMATION=1 at bundle time); false in every other build. */
+const LAB_AUTOMATION = labAutomationEnabled();
 
-type LinkStep =
-  | { kind: 'photo'; photo: { uri: string; width: number; height: number } }
-  | { kind: 'action'; action: LabAction };
+type LabHandlers = {
+  ready: boolean;
+  importLinked: (photo: LabPhoto) => Promise<Outcome>;
+  actions: Record<LabAction, () => Promise<Outcome>>;
+  snapshot: () => Record<string, unknown>;
+};
 
 type LastExport = { file: File; uri: string; format: ExportFormat; summary: string };
+
+const toRef = (last: LastExport): ExportRef => ({ uri: last.uri, format: last.format, summary: last.summary });
 
 function describeError(error: unknown): string {
   if (error instanceof UserFacingError) return error.message;
@@ -66,17 +79,6 @@ export default function RenderLab() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [lastExport, setLastExport] = useState<LastExport | null>(null);
-  const routerParams = useLocalSearchParams();
-  const [commandParams, setCommandParams] = useState<Record<string, string> | null>(null);
-  // Poll the lab command file (see labCommand.ts); a new nonce replaces the router link.
-  useEffect(() => {
-    const id = setInterval(() => {
-      const command = readLabCommand();
-      if (command) setCommandParams((prev) => (prev?.nonce === command.nonce ? prev : command));
-    }, 1000);
-    return () => clearInterval(id);
-  }, []);
-  const linkParams = commandParams ?? routerParams;
 
   // When the photo is replaced or the screen unmounts, free the native image and delete
   // its app-owned composition copy (never the gallery original).
@@ -106,16 +108,20 @@ export default function RenderLab() {
   const previewWidth = Math.min(windowWidth - 32, 480);
   const scale = previewWidth / SIZE.width;
 
-  async function run(label: string, task: () => Promise<string>) {
+  /** Runs one lab action; the outcome lets automation tell success from failure. */
+  async function run(label: string, task: () => Promise<string>): Promise<Outcome> {
     setBusy(true);
     setError('');
     setStatus(`${label}…`);
     await nextFrame(); // let the busy state render before blocking work
     try {
       setStatus(await task());
+      return { ok: true };
     } catch (e) {
+      const message = describeError(e);
       setStatus('');
-      setError(describeError(e));
+      setError(message);
+      return { ok: false, error: message };
     } finally {
       setBusy(false);
     }
@@ -132,15 +138,20 @@ export default function RenderLab() {
     return { last: { file, uri: file.uri, format, summary }, ms };
   }
 
-  const onExport = (format: ExportFormat) =>
-    run(`Exporting ${format.toUpperCase()}`, async () => {
+  const onExport = async (format: ExportFormat): Promise<Outcome> => {
+    const produced: { last?: LastExport } = {};
+    const outcome = await run(`Exporting ${format.toUpperCase()}`, async () => {
       const { last } = await exportOnce(format);
+      produced.last = last;
       setLastExport(last);
       return `Exported ${last.summary}`;
     });
+    return outcome.ok && produced.last ? { ok: true, export: toRef(produced.last) } : outcome;
+  };
 
-  const onStress = () =>
-    run('Running 10 exports', async () => {
+  const onStress = async (): Promise<Outcome> => {
+    const produced: { last?: LastExport } = {};
+    const outcome = await run('Running 10 exports', async () => {
       const times: number[] = [];
       let last: LastExport | null = null;
       for (let i = 0; i < 10; i++) {
@@ -153,9 +164,12 @@ export default function RenderLab() {
         await nextFrame();
       }
       setLastExport(last);
+      if (last) produced.last = last;
       const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
       return `10 exports OK. avg ${avg} ms, max ${Math.max(...times)} ms. Last: ${last?.summary}`;
     });
+    return outcome.ok && produced.last ? { ok: true, export: toRef(produced.last) } : outcome;
+  };
 
   const onPick = () =>
     run('Opening photo', async () => {
@@ -180,26 +194,7 @@ export default function RenderLab() {
       return `Shared: ${lastExport.summary}`;
     });
 
-  // M0 lab automation link (see parseLabLink). Selections apply during render when the link
-  // changes; the photo import and the action then run as queued steps, one per render.
-  const linkKey = JSON.stringify(linkParams);
-  const [appliedLinkKey, setAppliedLinkKey] = useState<string | null>(null);
-  const [linkSteps, setLinkSteps] = useState<LinkStep[]>([]);
-  if (appliedLinkKey !== linkKey) {
-    setAppliedLinkKey(linkKey);
-    const link = parseLabLink(linkParams);
-    if (link.sampleIndex !== undefined) setText(SAMPLES[link.sampleIndex]);
-    if (link.text !== undefined) setText(link.text);
-    if (link.fontId) setFontId(link.fontId);
-    if (link.align) setAlign(link.align);
-    if (link.direction) setDirection(link.direction);
-    const steps: LinkStep[] = [];
-    if (link.photo) steps.push({ kind: 'photo', photo: link.photo });
-    if (link.action) steps.push({ kind: 'action', action: link.action });
-    setLinkSteps(steps);
-  }
-
-  const onImportLinked = (source: { uri: string; width: number; height: number }) =>
+  const onImportLinked = (source: LabPhoto) =>
     run('Importing linked photo', async () => {
       const imported = await importPhoto(source);
       const image = await loadSkImage(imported.uri);
@@ -207,51 +202,83 @@ export default function RenderLab() {
       return `Photo ${source.width}x${source.height} → composed at ${imported.width}x${imported.height}`;
     });
 
-  const linkActions: Record<LabAction, () => void> = {
-    'export-png': () => onExport('png'),
-    'export-jpeg': () => onExport('jpeg'),
-    stress: onStress,
-    save: onSave,
-    share: onShare,
-    'clear-photo': () => setPhoto(null),
-  };
-
-  useEffect(() => {
-    const step = linkSteps[0];
-    if (!step || !picture || busy) return;
-    let cancelled = false;
-    void (async () => {
-      await nextFrame();
-      if (cancelled) return;
-      setLinkSteps((steps) => steps.slice(1));
-      if (step.kind === 'photo') onImportLinked(step.photo);
-      else linkActions[step.action]();
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // Each step must run with the scene rendered after the previous one.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkSteps, picture, busy]);
-
-  // Mirror lab state for the command-file runner (no-op unless Documents/m0-lab exists).
+  // Test builds only (see automation.ts): the runner drives the lab's own actions. The
+  // handlers are refreshed after every commit, so each step uses the scene the previous
+  // step rendered; `afterCommit` waits for that render.
+  const handlersRef = useRef<LabHandlers | null>(null);
+  const commitWaiters = useRef<(() => void)[]>([]);
+  const [, setCommitTick] = useState(0);
   const direction0 = scene.textLayers[0].direction;
   useEffect(() => {
-    void writeLabStatus({
-      nonce: commandParams?.nonce ?? null,
-      ready: picture !== null && !busy && linkSteps.length === 0,
-      busy,
-      status,
-      error,
-      text,
-      fontId,
-      align,
-      direction: direction0,
-      overflows,
-      photo: photo ? photo.info : null,
-      lastExport: lastExport ? { uri: lastExport.uri, summary: lastExport.summary } : null,
+    if (!LAB_AUTOMATION) return;
+    handlersRef.current = {
+      ready: picture !== null && !busy,
+      importLinked: onImportLinked,
+      actions: {
+        'export-png': () => onExport('png'),
+        'export-jpeg': () => onExport('jpeg'),
+        stress: onStress,
+        save: onSave,
+        share: onShare,
+        'clear-photo': async () => {
+          setPhoto(null);
+          return { ok: true };
+        },
+      },
+      snapshot: () => ({
+        text,
+        fontId,
+        align,
+        direction: direction0,
+        overflows,
+        photo: photo ? photo.info : null,
+        lastExport: lastExport ? toRef(lastExport) : null,
+      }),
+    };
+    for (const resolve of commitWaiters.current.splice(0)) resolve();
+  });
+
+  useEffect(() => {
+    if (!LAB_AUTOMATION) return;
+    const afterCommit = () =>
+      new Promise<void>((resolve) => {
+        commitWaiters.current.push(resolve);
+        setCommitTick((t) => t + 1);
+      });
+    const handlers = () => {
+      if (!handlersRef.current) throw new Error('lab is not ready');
+      return handlersRef.current;
+    };
+    const automation = createLabAutomation({
+      enabled: LAB_AUTOMATION,
+      io: labCommandIo,
+      fixtureDirUri: labFixtureDirUri(),
+      isReady: () => handlersRef.current?.ready ?? false,
+      ops: {
+        apply: async (link) => {
+          if (link.sampleIndex !== undefined) setText(SAMPLES[link.sampleIndex]);
+          if (link.text !== undefined) setText(link.text);
+          if (link.fontId) setFontId(link.fontId);
+          if (link.align) setAlign(link.align);
+          if (link.direction) setDirection(link.direction);
+          await afterCommit();
+        },
+        importPhoto: async (source) => {
+          const outcome = await handlers().importLinked(source);
+          await afterCommit();
+          return outcome;
+        },
+        runAction: async (action) => {
+          await afterCommit();
+          const outcome = await handlers().actions[action]();
+          await afterCommit();
+          return outcome;
+        },
+        snapshot: () => handlers().snapshot(),
+      },
     });
-  }, [commandParams, picture, busy, linkSteps, status, error, text, fontId, align, direction0, overflows, photo, lastExport]);
+    return automation.start();
+  }, []);
 
   if (!fonts || !picture) {
     return (
