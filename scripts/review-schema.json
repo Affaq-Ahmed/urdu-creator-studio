@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "agent-review result",
+  "description": "Final answer of the independent reviewer (codex exec --output-schema). scripts/agent-review.sh validates it against this file and then applies semantic checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "review_number",
+    "base_commit",
+    "candidate_commit",
+    "verdict",
+    "summary",
+    "findings",
+    "missing_evidence",
+    "deferred"
+  ],
+  "properties": {
+    "run_id": { "type": "string", "description": "Echo RUN_ID from the prompt exactly." },
+    "review_number": { "type": "integer", "description": "Echo REVIEW_NUMBER from the prompt exactly." },
+    "base_commit": { "type": "string", "description": "Echo BASE_COMMIT (full SHA) exactly." },
+    "candidate_commit": { "type": "string", "description": "Echo CANDIDATE_COMMIT (full SHA) exactly." },
+    "verdict": {
+      "type": "string",
+      "enum": ["PASS", "BLOCKED", "INCONCLUSIVE"],
+      "description": "PASS: no blocking finding. BLOCKED: at least one blocking finding. INCONCLUSIVE: the review could not be completed."
+    },
+    "summary": { "type": "string" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "severity",
+          "blocking",
+          "category",
+          "title",
+          "file",
+          "line",
+          "evidence",
+          "reproduction",
+          "recommendation"
+        ],
+        "properties": {
+          "id": { "type": "string", "description": "Unique, e.g. R1-B1 (blocking) or R1-N1 (non-blocking)." },
+          "severity": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+          "blocking": { "type": "boolean" },
+          "category": {
+            "type": "string",
+            "enum": [
+              "correctness",
+              "security",
+              "data-integrity",
+              "acceptance-evidence",
+              "test-coverage",
+              "maintainability",
+              "style",
+              "other"
+            ],
+            "description": "correctness, security, data-integrity and acceptance-evidence are always blocking; maintainability and style never are."
+          },
+          "title": { "type": "string" },
+          "file": { "type": ["string", "null"], "description": "Repository-relative path, or null." },
+          "line": { "type": ["integer", "null"] },
+          "evidence": { "type": "string", "description": "What was observed, with commands or code references." },
+          "reproduction": { "type": "string", "description": "Exact steps or command that shows the defect." },
+          "recommendation": { "type": "string", "description": "Smallest fix." }
+        }
+      }
+    },
+    "missing_evidence": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Required verification that is absent (including human or device gates). Not defects by themselves."
+    },
+    "deferred": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Non-blocking recommendations for the backlog."
+    }
+  }
+}
