@@ -2,6 +2,7 @@ import {
   FilterMode,
   MipmapMode,
   Skia,
+  TileMode,
   type SkCanvas,
   type SkImage,
   type SkPicture,
@@ -9,9 +10,17 @@ import {
 } from '@shopify/react-native-skia';
 
 import { layoutTextLayer, type PixelRect, type TextLayout } from './layout';
-import { OUTPUT_PRESETS, type Scene, type Size } from './scene';
+import { clipToMask, maskRRect } from './masks';
+import { clampPhoto, photoRect } from './photoFit';
+import { OUTPUT_PRESETS, type Layer, type NormRect, type Scene, type Size } from './scene';
 
-export type SceneResources = { fonts: SkTypefaceFontProvider; photo: SkImage | null };
+export type SceneResources = {
+  fonts: SkTypefaceFontProvider;
+  /** Bundled decorative artwork, keyed by ImageLayer.asset. */
+  images: Record<string, SkImage>;
+  /** The user's photo per slot id (null or absent: the slot is empty). */
+  photos: Record<string, SkImage | null>;
+};
 
 /** Centred crop of `src` with the aspect ratio of `dst` (cover fit, never stretched). */
 export function coverRect(src: Size, dst: Size): PixelRect {
@@ -23,30 +32,106 @@ export function coverRect(src: Size, dst: Size): PixelRect {
   return { x: (src.width - width) / 2, y: (src.height - height) / 2, width, height };
 }
 
+export function toPixels(rect: NormRect, size: Size): PixelRect {
+  return { x: rect.x * size.width, y: rect.y * size.height, width: rect.w * size.width, height: rect.h * size.height };
+}
+
+const imageSize = (image: SkImage): Size => ({ width: image.width(), height: image.height() });
+
+/** Resources the scene needs that are not loaded yet (asset keys and slot ids). Export waits for none. */
+export function missingResources(scene: Scene, res: Pick<SceneResources, 'images' | 'photos'>): string[] {
+  const missing: string[] = [];
+  for (const layer of scene.layers) {
+    if (layer.type === 'image' && !res.images[layer.asset]) missing.push(layer.asset);
+    if (layer.type === 'photo') {
+      const slot = scene.slots.find((s) => s.id === layer.slotId);
+      if (slot?.photo && !res.photos[slot.id]) missing.push(slot.id);
+    }
+  }
+  return missing;
+}
+
+function drawLayer(canvas: SkCanvas, scene: Scene, layer: Exclude<Layer, { type: 'text' }>, size: Size, res: SceneResources): void {
+  switch (layer.type) {
+    case 'solid': {
+      const paint = Skia.Paint();
+      paint.setAntiAlias(true);
+      paint.setColor(Skia.Color(layer.color));
+      canvas.drawRRect(maskRRect(toPixels(layer.rect, size), layer.shape, size.width), paint);
+      return;
+    }
+    case 'gradient': {
+      const r = toPixels(layer.rect, size);
+      const paint = Skia.Paint();
+      paint.setShader(
+        Skia.Shader.MakeLinearGradient(
+          { x: r.x, y: r.y },
+          { x: r.x, y: r.y + r.height },
+          layer.colors.map((c) => Skia.Color(c)),
+          null,
+          TileMode.Clamp,
+        ),
+      );
+      canvas.drawRect(Skia.XYWHRect(r.x, r.y, r.width, r.height), paint);
+      return;
+    }
+    case 'image': {
+      const image = res.images[layer.asset];
+      if (!image) return;
+      const r = toPixels(layer.rect, size);
+      const paint = Skia.Paint();
+      paint.setAlphaf(layer.opacity);
+      canvas.drawImageRectOptions(
+        image,
+        Skia.XYWHRect(0, 0, image.width(), image.height()),
+        Skia.XYWHRect(r.x, r.y, r.width, r.height),
+        FilterMode.Linear,
+        MipmapMode.None,
+        paint,
+      );
+      return;
+    }
+    case 'photo': {
+      const slot = scene.slots.find((s) => s.id === layer.slotId);
+      const image = slot ? res.photos[slot.id] : null;
+      if (!slot?.photo || !image) return;
+      const slotRect = toPixels(slot.rect, size);
+      const src = imageSize(image);
+      const dst = photoRect(src, slotRect, clampPhoto(src, slotRect, slot.photo));
+      canvas.save();
+      clipToMask(canvas, slotRect, slot.mask, size.width);
+      canvas.drawImageRectOptions(
+        image,
+        Skia.XYWHRect(0, 0, src.width, src.height),
+        Skia.XYWHRect(dst.x, dst.y, dst.width, dst.height),
+        FilterMode.Linear,
+        MipmapMode.None,
+      );
+      canvas.restore();
+      return;
+    }
+  }
+}
+
 /**
- * The single scene renderer: draws `scene` in preset pixel space onto any canvas.
- * Order: background colour, photo (cover), then text layers in array order.
+ * The single scene renderer: draws `scene` in preset pixel space onto any canvas, for both the
+ * preview and the export. Order: background colour, then `layers` in array order (the photo is
+ * clipped to its slot's mask). Returns the layouts of the text layers it painted, in order.
  */
 export function drawScene(canvas: SkCanvas, scene: Scene, res: SceneResources): TextLayout[] {
   const size = OUTPUT_PRESETS[scene.preset];
   canvas.drawColor(Skia.Color(scene.backgroundColor));
-
-  if (scene.photo && res.photo) {
-    const src = coverRect({ width: res.photo.width(), height: res.photo.height() }, size);
-    canvas.drawImageRectOptions(
-      res.photo,
-      Skia.XYWHRect(src.x, src.y, src.width, src.height),
-      Skia.XYWHRect(0, 0, size.width, size.height),
-      FilterMode.Linear,
-      MipmapMode.None,
-    );
+  const layouts: TextLayout[] = [];
+  for (const layer of scene.layers) {
+    if (layer.type === 'text') {
+      const layout = layoutTextLayer(layer, size, res.fonts);
+      layout.paragraph.paint(canvas, layout.x, layout.y);
+      layouts.push(layout);
+    } else {
+      drawLayer(canvas, scene, layer, size, res);
+    }
   }
-
-  return scene.textLayers.map((layer) => {
-    const layout = layoutTextLayer(layer, size, res.fonts);
-    layout.paragraph.paint(canvas, layout.x, layout.y);
-    return layout;
-  });
+  return layouts;
 }
 
 /** Records the scene at preset resolution; the preview scales this picture on screen. */

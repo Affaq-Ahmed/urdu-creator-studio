@@ -10,6 +10,7 @@ const CANVAS = { width: 1080, height: 1920 };
 const fonts = makeTestFontProvider();
 
 const layer = (text: string, overrides: Partial<TextLayer> = {}): TextLayer => ({
+  type: 'text',
   id: 't',
   text,
   fontId: 'noto-nastaliq-urdu',
@@ -18,6 +19,9 @@ const layer = (text: string, overrides: Partial<TextLayer> = {}): TextLayer => (
   color: '#FFFFFFFF',
   fontSizeRel: 0.055,
   rect: { x: 0.08, y: 0.35, w: 0.84, h: 0.3 },
+  opacity: 1,
+  locked: false,
+  editable: true,
   ...overrides,
 });
 

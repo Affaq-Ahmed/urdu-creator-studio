@@ -32,7 +32,7 @@ import {
 import { labAvailable } from '@/features/lab/labAccess';
 import { labCommandIo, labFixtureDirUri } from '@/features/lab/labCommand';
 import type { LabAction } from '@/features/lab/labLink';
-import { buildLabScene, type LabDirection } from '@/features/lab/labScene';
+import { buildLabScene, LAB_SLOT_ID, type LabDirection } from '@/features/lab/labScene';
 import { importPhoto, loadSkImage, pickPhoto, type PickedPhoto } from '@/media/pickPhoto';
 import { recordScenePicture, type SceneResources } from '@/rendering/drawScene';
 import { inspectEncoded, renderSceneToBytes, type ExportFormat } from '@/rendering/exportImage';
@@ -40,7 +40,7 @@ import { FONT_SOURCES } from '@/rendering/fontSources';
 import type { FontId } from '@/rendering/fonts';
 import { GOLDEN_STRINGS, POETRY_SAMPLE } from '@/rendering/goldenStrings';
 import { layoutTextLayer } from '@/rendering/layout';
-import { OUTPUT_PRESETS, type Scene, type TextLayer } from '@/rendering/scene';
+import { OUTPUT_PRESETS, textLayers, type Scene, type TextLayer } from '@/rendering/scene';
 
 const SAMPLES = [POETRY_SAMPLE, ...GOLDEN_STRINGS];
 const SIZE = OUTPUT_PRESETS['9:16'];
@@ -98,12 +98,12 @@ function RenderLab() {
   );
 
   const resources: SceneResources | null = useMemo(
-    () => (fonts ? { fonts, photo: photo?.image ?? null } : null),
+    () => (fonts ? { fonts, images: {}, photos: { [LAB_SLOT_ID]: photo?.image ?? null } } : null),
     [fonts, photo],
   );
   const picture = useMemo(() => (resources ? recordScenePicture(scene, resources) : null), [scene, resources]);
   const overflows = useMemo(
-    () => (fonts ? layoutTextLayer(scene.textLayers[0], SIZE, fonts).overflows : false),
+    () => (fonts ? layoutTextLayer(textLayers(scene)[0], SIZE, fonts).overflows : false),
     [scene, fonts],
   );
 
@@ -210,7 +210,7 @@ function RenderLab() {
   const handlersRef = useRef<LabHandlers | null>(null);
   const commitWaiters = useRef<(() => void)[]>([]);
   const [, setCommitTick] = useState(0);
-  const direction0 = scene.textLayers[0].direction;
+  const direction0 = textLayers(scene)[0].direction;
   useEffect(() => {
     if (!LAB_AUTOMATION) return;
     handlersRef.current = {
@@ -324,7 +324,7 @@ function RenderLab() {
           <Chip key={id} label={id === 'noto-sans' ? 'Noto Sans' : 'Nastaliq'} active={fontId === id} onPress={() => setFontId(id)} />
         ))}
       </View>
-      <Text style={styles.label}>Direction (auto = first strong character: {scene.textLayers[0].direction})</Text>
+      <Text style={styles.label}>Direction (auto = first strong character: {textLayers(scene)[0].direction})</Text>
       <View style={styles.row}>
         {DIRECTIONS.map((d) => (
           <Chip key={d} label={d} active={direction === d} onPress={() => setDirection(d)} />

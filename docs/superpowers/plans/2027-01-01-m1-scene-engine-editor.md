@@ -1,0 +1,25 @@
+# M1 scene engine and editor: implementation plan
+
+Spec: `docs/features/M1-scene-engine-editor.md` (A1–A14). Run `M1-20270101T075634Z-90507-31037`, base `f15ceb4`. TDD per task; one renderer; editor chrome never in the scene.
+
+## Model (decided)
+- `Scene = { preset, backgroundColor, layers: Layer[], slots: PhotoSlot[] }`, with layers drawn in array order after the background fill.
+- `Layer = solid | gradient | image | photo | text`. Solid layers take a `shape` mask. Image layers are bundled, locked artwork that fills their rect. A photo layer references a slot by `slotId`. Text is the M0 `TextLayer` plus `type`, `opacity`, `maxLines`, `locked` and `editable`.
+- `PhotoSlot = { id, rect, mask, photo: { fit, scale, offsetX, offsetY } | null }`:
+  - `scale` is the zoom on top of the fit (≥1, ≤5);
+  - the offsets move the photo centre from the slot centre, in slot widths and heights;
+  - one pure `clampPhoto` is shared by gestures, buttons, tests and the renderer.
+- `SceneResources = { fonts, images: Record<assetKey, SkImage>, photos: Record<slotId, SkImage | null> }`.
+- Masks: `rect`, `roundedRect` (`radiusRel` × canvas width), `circle` (the largest circle centred in the rect). All are antialiased clips in the shared renderer.
+- Text `maxLines` never truncates: exceeding it counts as overflow.
+
+## Tasks
+1. Renderer: scene types, photo fit and clamp math, masks, layered `drawScene`, text opacity and maxLines; migrate the lab scene (pixel-identical output) and the existing tests. Evidence: A4, A5, A9 (renderer part), A10, A11.
+2. Templates: zod schema, `sceneFromTemplate`, four fixtures (F-full, F-rounded, F-circle, F-text), art generator (`scripts/generate-fixture-art.mjs`, CanvasKit), registry. Evidence: A2, A9 per fixture.
+3. Editor logic: graphemes, actions, history, store with gesture transactions, hit testing, overflow selector. Evidence: A3, A6, A7, A8.
+4. UI: `src/ui/theme.ts` tokens and contrast test; components for S1–S3 with accessibility tests. Evidence: A12.
+5. Screens: Create (S1), Editor (S2: stage, overlay, gestures, panels, text entry), Export (S3), the lab's "New poster" link. Evidence: A1, with simulator or web screenshots labelled as such.
+6. Gates, review and PROGRESS. Evidence: A13, A14.
+
+## Ledger
+Task 1: complete (renderer: layered scene, masks, photo framing; lab migrated; jest realm shim for gradients) — jest 126/126

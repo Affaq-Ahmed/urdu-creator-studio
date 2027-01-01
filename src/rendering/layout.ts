@@ -12,7 +12,10 @@ import type { Size, TextLayer } from './scene';
 export type PixelRect = { x: number; y: number; width: number; height: number };
 
 export type TextLayout = {
+  layerId: string;
   paragraph: SkParagraph;
+  /** The paint colour after opacity, as Skia RGBA floats. */
+  color: Float32Array;
   /** Paint origin in canvas pixels. */
   x: number;
   y: number;
@@ -20,7 +23,7 @@ export type TextLayout = {
   box: PixelRect;
   height: number;
   lineCount: number;
-  /** True when the shaped text is taller than its layer rect. */
+  /** True when the shaped text is taller than its layer rect or has more lines than maxLines. */
   overflows: boolean;
 };
 
@@ -41,6 +44,8 @@ export function layoutTextLayer(layer: TextLayer, canvas: Size, fonts: SkTypefac
     width: layer.rect.w * canvas.width,
     height: layer.rect.h * canvas.height,
   };
+  const color = Skia.Color(layer.color);
+  color[3] *= Math.min(1, Math.max(0, layer.opacity));
   const paragraph = Skia.ParagraphBuilder.Make(
     {
       textAlign: ALIGN[layer.align],
@@ -48,7 +53,7 @@ export function layoutTextLayer(layer: TextLayer, canvas: Size, fonts: SkTypefac
       textStyle: {
         fontFamilies: fontFamilies(layer.fontId),
         fontSize: layer.fontSizeRel * canvas.width,
-        color: Skia.Color(layer.color),
+        color,
       },
     },
     fonts,
@@ -58,14 +63,17 @@ export function layoutTextLayer(layer: TextLayer, canvas: Size, fonts: SkTypefac
   paragraph.layout(box.width);
 
   const height = paragraph.getHeight();
-  const overflows = height > box.height;
+  const lineCount = paragraph.getLineMetrics().length;
+  const overflows = height > box.height || (layer.maxLines !== undefined && lineCount > layer.maxLines);
   return {
+    layerId: layer.id,
     paragraph,
+    color,
     x: box.x,
     y: overflows ? box.y : box.y + (box.height - height) / 2,
     box,
     height,
-    lineCount: paragraph.getLineMetrics().length,
+    lineCount,
     overflows,
   };
 }

@@ -3,7 +3,7 @@ import { AlphaType, ColorType, Skia, type SkImage } from '@shopify/react-native-
 import { coverRect, drawScene, recordScenePicture, type SceneResources } from '../drawScene';
 import { inspectEncoded, renderSceneToBytes } from '../exportImage';
 import { GOLDEN_STRINGS, POETRY_SAMPLE } from '../goldenStrings';
-import type { Scene } from '../scene';
+import { FITTED, FULL_CANVAS, type Scene } from '../scene';
 import { makeTestFontProvider } from './testFonts';
 
 const fonts = makeTestFontProvider();
@@ -30,12 +30,16 @@ function pixel(image: SkImage, x: number, y: number): number[] {
   return Array.from(px.slice(i, i + 4));
 }
 
+const textDefaults = { type: 'text', opacity: 1, locked: false, editable: true } as const;
+
 const scene = (photo: boolean): Scene => ({
   preset: '9:16',
   backgroundColor: '#112233FF',
-  photo: photo ? { fit: 'cover' } : null,
-  textLayers: [
+  slots: [{ id: 'photo', rect: FULL_CANVAS, mask: { shape: 'rect' }, photo: photo ? { fit: 'cover', ...FITTED } : null }],
+  layers: [
+    { type: 'photo', id: 'photo', slotId: 'photo' },
     {
+      ...textDefaults,
       id: 'poem',
       text: POETRY_SAMPLE,
       fontId: 'noto-nastaliq-urdu',
@@ -46,6 +50,7 @@ const scene = (photo: boolean): Scene => ({
       rect: { x: 0.08, y: 0.55, w: 0.84, h: 0.3 },
     },
     {
+      ...textDefaults,
       id: 'mixed',
       text: GOLDEN_STRINGS[4],
       fontId: 'noto-sans',
@@ -58,8 +63,8 @@ const scene = (photo: boolean): Scene => ({
   ],
 });
 
-const withPhoto: SceneResources = { fonts, photo: solidImage(3000, 4000, '#00FF00FF') };
-const noPhoto: SceneResources = { fonts, photo: null };
+const withPhoto: SceneResources = { fonts, images: {}, photos: { photo: solidImage(3000, 4000, '#00FF00FF') } };
+const noPhoto: SceneResources = { fonts, images: {}, photos: {} };
 
 describe('coverRect', () => {
   test('crops a landscape source to the destination aspect ratio without stretching', () => {

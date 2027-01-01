@@ -1,6 +1,9 @@
 import { baseDirection } from '@/rendering/bidi';
 import type { FontId } from '@/rendering/fonts';
-import type { Scene, TextLayer } from '@/rendering/scene';
+import { FITTED, FULL_CANVAS, type Scene, type TextLayer } from '@/rendering/scene';
+
+/** The lab's single full-canvas photo slot. */
+export const LAB_SLOT_ID = 'photo';
 
 export type LabDirection = TextLayer['direction'] | 'auto';
 
@@ -17,9 +20,18 @@ export function buildLabScene(input: LabSceneInput): Scene {
   return {
     preset: '9:16',
     backgroundColor: '#1F2937FF',
-    photo: input.hasPhoto ? { fit: 'cover' } : null,
-    textLayers: [
+    slots: [
       {
+        id: LAB_SLOT_ID,
+        rect: FULL_CANVAS,
+        mask: { shape: 'rect' },
+        photo: input.hasPhoto ? { fit: 'cover', ...FITTED } : null,
+      },
+    ],
+    layers: [
+      { type: 'photo', id: 'photo', slotId: LAB_SLOT_ID },
+      {
+        type: 'text',
         id: 'main',
         text: input.text,
         fontId: input.fontId,
@@ -28,6 +40,9 @@ export function buildLabScene(input: LabSceneInput): Scene {
         color: '#FFFFFFFF',
         fontSizeRel: 0.06,
         rect: { x: 0.08, y: 0.3, w: 0.84, h: 0.4 },
+        opacity: 1,
+        locked: false,
+        editable: true,
       },
     ],
   };
