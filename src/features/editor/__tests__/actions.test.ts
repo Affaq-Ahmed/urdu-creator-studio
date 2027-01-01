@@ -20,6 +20,7 @@ import {
   scaleText,
   setBackground,
   setPhotoFit,
+  setPhotoZoom,
   textLimitReason,
   updateText,
   zoomPhoto,
@@ -151,6 +152,16 @@ describe.each(['f-full', 'f-rounded', 'f-circle'])('photo in placeholder, %s (A3
     expect(s.slots[0].photo!.scale).toBe(1);
     expect(photo.x).toBeLessThanOrEqual(slot.x + 1e-6);
     expect(photo.x + photo.width).toBeGreaterThanOrEqual(slot.x + slot.width - 1e-6);
+  });
+
+  test('the zoom slider sets an absolute zoom, clamped, keeping the pan inside the slot', () => {
+    let s = panPhoto(zoomPhoto(placePhoto(fixture(id), 'photo1', photoA), 'photo1', 3), 'photo1', 5, 5);
+    s = setPhotoZoom(s, 'photo1', 1.5);
+    expect(s.slots[0].photo!.scale).toBe(1.5);
+    const { slot, photo } = drawn(s);
+    expect(photo.x + photo.width).toBeGreaterThanOrEqual(slot.x + slot.width - 1e-6);
+    expect(photo.y + photo.height).toBeGreaterThanOrEqual(slot.y + slot.height - 1e-6);
+    expect(setPhotoZoom(s, 'photo1', 99).slots[0].photo!.scale).toBe(5);
   });
 
   test('switches Cover/Contain and resets to the default framing', () => {

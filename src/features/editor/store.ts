@@ -1,3 +1,4 @@
+import type { SkImage } from '@shopify/react-native-skia';
 import { createStore, useStore } from 'zustand';
 
 import { blankScene } from '@/features/templates/blank';
@@ -16,7 +17,10 @@ export type EditorState = {
   templateId: string | null;
   selection: Selection;
   panel: Panel;
-  load: (scene: Scene, templateId?: string | null) => void;
+  /** Decoded user photos by PlacedPhoto.source; kept for the session so undo can restore any of them. */
+  photos: Record<string, SkImage>;
+  load: (scene: Scene, templateId?: string | null, photos?: Record<string, SkImage>) => void;
+  addPhoto: (source: string, image: SkImage) => void;
   /** One undo step. */
   apply: (fn: (scene: Scene) => Scene) => void;
   beginGesture: () => void;
@@ -41,8 +45,10 @@ export function createEditorStore() {
     templateId: null,
     selection: null,
     panel: null,
-    load: (scene, templateId = null) =>
-      set({ history: createHistory(scene), gestureBase: null, templateId, selection: null, panel: null }),
+    photos: {},
+    load: (scene, templateId = null, photos = {}) =>
+      set({ history: createHistory(scene), gestureBase: null, templateId, selection: null, panel: null, photos }),
+    addPhoto: (source, image) => set((s) => ({ photos: { ...s.photos, [source]: image } })),
     apply: (fn) =>
       set((s) => {
         const history = commit(s.history, fn(s.history.present));

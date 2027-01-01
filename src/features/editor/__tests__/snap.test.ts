@@ -17,3 +17,15 @@ test('a box away from the centre is unchanged', () => {
   const r = { x: 0.05, y: 0.05, w: 0.2, h: 0.2 };
   expect(snapToCentre(r)).toEqual({ rect: r, vertical: false, horizontal: false });
 });
+
+test('the snap distance can be given in canvas units (8 dp on the current stage)', () => {
+  const r = { x: 0.3 + 0.02, y: 0.1, w: 0.4, h: 0.2 }; // centre 0.02 off
+  expect(snapToCentre(r).vertical).toBe(false);
+  expect(snapToCentre(r, 8 / 300).vertical).toBe(true);
+});
+
+test('each axis can have its own snap distance', () => {
+  const r = { x: 0.3, y: 0.4 + 0.02, w: 0.4, h: 0.2 }; // centre y 0.02 off
+  expect(snapToCentre(r, 0.03, 0.01).horizontal).toBe(false);
+  expect(snapToCentre(r, 0.01, 0.03).horizontal).toBe(true);
+});

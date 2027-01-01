@@ -20,7 +20,7 @@
       "id": "wish", "type": "text", "editable": true,
       "defaultText": "Happy Birthday علی!",
       "fontId": "noto-sans", "direction": "ltr", "align": "center",
-      "color": "#F6F1E7FF", "fontSizeRel": 0.065, "rect": { "x": 0.06, "y": 0.72, "w": 0.88, "h": 0.14 }, "maxLines": 1
+      "color": "#F6F1E7FF", "fontSizeRel": 0.065, "rect": { "x": 0.06, "y": 0.70, "w": 0.88, "h": 0.18 }, "maxLines": 1
     }
   ]
 }

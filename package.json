@@ -1,7 +1,7 @@
 {
   "name": "urdu-creator-studio",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index",
   "dependencies": {
     "@expo/ui": "~58.2.1",
     "@expo/vector-icons": "^15.0.2",

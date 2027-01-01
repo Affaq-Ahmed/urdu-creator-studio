@@ -143,3 +143,8 @@ export function setPhotoFit(scene: Scene, slotId: string, fit: PhotoTransform['f
 export function resetPhoto(scene: Scene, slotId: string): Scene {
   return editPhoto(scene, slotId, (_p, slot) => ({ fit: slot.defaultFit, ...FITTED }));
 }
+
+/** The zoom slider: an absolute zoom, re-clamped so the pan stays inside the slot. */
+export function setPhotoZoom(scene: Scene, slotId: string, scale: number): Scene {
+  return editPhoto(scene, slotId, (p) => ({ ...p, scale }));
+}

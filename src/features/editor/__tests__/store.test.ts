@@ -90,3 +90,26 @@ test('overflow selector lists the layers whose layout overflows (A8)', () => {
   s = updateText(s, 't0', { text: 'محبت زندگی کا خوبصورت احساس ہے '.repeat(6), fontSizeRel: 0.1 });
   expect(overflowingLayers(s, fonts)).toEqual(['t0']);
 });
+
+test('decoded photos are kept by source outside the history, so undoing a replace finds the old image', () => {
+  const store = newStore();
+  const imageA = { id: 'A' } as never;
+  const imageB = { id: 'B' } as never;
+  store.getState().addPhoto('file:///a.jpg', imageA);
+  store.getState().apply((s) => placePhoto(s, 'photo1', photo));
+  store.getState().addPhoto('file:///b.jpg', imageB);
+  store.getState().apply((s) => placePhoto(s, 'photo1', { source: 'file:///b.jpg', width: 10, height: 10 }));
+  store.getState().undo();
+  const source = store.getState().history.present.slots[0].photo!.source;
+  expect(store.getState().photos[source]).toBe(imageA);
+});
+
+test('loading a new poster resets selection, panel and history, and takes the photos it is given', () => {
+  const store = newStore();
+  store.getState().apply((s) => updateText(s, 'title', { color: '#000000FF' }));
+  store.getState().select({ kind: 'text', id: 'title' });
+  store.getState().load(blankScene('1:1'), null, { 'file:///c.jpg': { id: 'C' } as never });
+  expect(store.getState()).toMatchObject({ selection: null, panel: null, templateId: null });
+  expect(store.getState().history.past).toHaveLength(0);
+  expect(Object.keys(store.getState().photos)).toEqual(['file:///c.jpg']);
+});

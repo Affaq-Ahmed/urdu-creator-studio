@@ -4,7 +4,7 @@
  */
 import { Canvas, Group, Picture, useFonts, type SkImage } from '@shopify/react-native-skia';
 import * as Device from 'expo-device';
-import { Stack } from 'expo-router';
+import { Link, Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -305,6 +305,11 @@ function RenderLab() {
         export {SIZE.width}x{SIZE.height}
       </Text>
 
+      {/* M1 entry point until Home exists (M3): the Create sheet. */}
+      <Link href="/create" style={styles.newPoster} accessibilityRole="button">
+        New poster
+      </Link>
+
       {/* Results first, so they are visible without scrolling (and in screenshots). */}
       <View style={styles.result}>
         {busy ? <ActivityIndicator color="#FFFFFF" /> : null}
@@ -397,7 +402,17 @@ const styles = StyleSheet.create({
   error: { color: '#FCA5A5' },
   warning: { color: '#FCD34D' },
   unavailable: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B1220' },
-  unavailableText: { color: '#FFFFFF' },
+  newPoster: {
+    alignSelf: 'flex-start',
+    minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: '#F2A60C',
+    color: '#1D1B18',
+    fontWeight: '700',
+    overflow: 'hidden',
+  },
 });
 
 /**
@@ -410,7 +425,9 @@ export default function IndexRoute() {
   return (
     <View style={styles.unavailable}>
       <Stack.Screen options={{ title: 'Urdu Creator Studio' }} />
-      <Text style={styles.unavailableText}>This build has no screens yet.</Text>
+      <Link href="/create" style={styles.newPoster} accessibilityRole="button">
+        New poster
+      </Link>
     </View>
   );
 }

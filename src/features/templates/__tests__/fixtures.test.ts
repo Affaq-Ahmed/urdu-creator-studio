@@ -163,3 +163,11 @@ describe('golden strings through an editor scene (A11, regression guard only)', 
     expect(layout.paragraph.getLongestLine()).toBeLessThanOrEqual(layout.box.width + 0.5);
   });
 });
+
+describe('fixture default text', () => {
+  test.each(TEMPLATES.map((e) => e.template.id))('%s opens without an overflow warning', (id) => {
+    const scene = sceneFromTemplate(templateById(id)!.template);
+    const overflowing = textLayers(scene).filter((l) => layoutTextLayer(l, OUTPUT_PRESETS[scene.preset], fonts).overflows);
+    expect(overflowing.map((l) => l.id)).toEqual([]);
+  });
+});
