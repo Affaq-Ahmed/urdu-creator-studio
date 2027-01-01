@@ -65,6 +65,14 @@ grep -ho 'function labAutomationEnabled([^)]*)' /tmp/m0-bundle-check/_expo/stati
 ```
 Record the output in the evidence. If any line shows `flag = "1"`, stop: that is a test build, not an acceptance build.
 
+The lab itself is development-only (`src/features/lab/labAccess.ts`). A Release build shows it only when it was bundled with `EXPO_PUBLIC_M0_LAB=1`, so acceptance builds set that flag (and only that one) in the build shell:
+```bash
+export EXPO_PUBLIC_M0_LAB=1
+npx expo export --platform android --platform ios --no-bytecode --no-minify --output-dir /tmp/m0-bundle-check
+grep -ho 'function labAvailable([^)]*)' /tmp/m0-bundle-check/_expo/static/js/*/entry-*.js   # both lines: labFlag = "1"
+```
+Without it, a Release build shows "This build has no screens yet." instead of the lab. Production builds never set it.
+
 ## 4. Android build (junior's laptop → owner's Android phone)
 Enable Developer options and USB debugging on the phone, connect it, and accept the RSA prompt.
 ```bash

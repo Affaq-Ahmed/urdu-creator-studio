@@ -4,6 +4,7 @@
  */
 import { Canvas, Group, Picture, useFonts, type SkImage } from '@shopify/react-native-skia';
 import * as Device from 'expo-device';
+import { Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -28,6 +29,7 @@ import {
   type LabPhoto,
   type Outcome,
 } from '@/features/lab/automation';
+import { labAvailable } from '@/features/lab/labAccess';
 import { labCommandIo, labFixtureDirUri } from '@/features/lab/labCommand';
 import type { LabAction } from '@/features/lab/labLink';
 import { buildLabScene, type LabDirection } from '@/features/lab/labScene';
@@ -66,7 +68,7 @@ function describeError(error: unknown): string {
 
 const nextFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 16));
 
-export default function RenderLab() {
+function RenderLab() {
   const fonts = useFonts(FONT_SOURCES);
   const { width: windowWidth } = useWindowDimensions();
 
@@ -387,4 +389,21 @@ const styles = StyleSheet.create({
   status: { color: '#A7F3D0' },
   error: { color: '#FCA5A5' },
   warning: { color: '#FCD34D' },
+  unavailable: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B1220' },
+  unavailableText: { color: '#FFFFFF' },
 });
+
+/**
+ * The lab is a test harness: development, M4 device-acceptance (EXPO_PUBLIC_M0_LAB=1) and
+ * simulator-automation builds only. Other builds show a neutral placeholder until M3 makes
+ * Home the index route and moves the lab to a development-only route.
+ */
+export default function IndexRoute() {
+  if (labAvailable()) return <RenderLab />;
+  return (
+    <View style={styles.unavailable}>
+      <Stack.Screen options={{ title: 'Urdu Creator Studio' }} />
+      <Text style={styles.unavailableText}>This build has no screens yet.</Text>
+    </View>
+  );
+}

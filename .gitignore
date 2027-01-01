@@ -7,6 +7,8 @@ node_modules/
 .expo/
 dist/
 web-build/
+# Skia web runtime, copied from node_modules by `npm run web`
+public/canvaskit.wasm
 expo-env.d.ts
 
 # Native

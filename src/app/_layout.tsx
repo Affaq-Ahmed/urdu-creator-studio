@@ -1,7 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { useSkiaReady } from '@/rendering/useSkiaReady';
+
 export default function RootLayout() {
+  // Always true on native. On web it waits for CanvasKit (development preview only).
+  const skiaReady = useSkiaReady();
+  if (!skiaReady) return null;
   return (
     <>
       <StatusBar style="light" />
