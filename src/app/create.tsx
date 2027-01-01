@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { UserFacingError } from '@/errors';
 import { addText, placePhoto } from '@/features/editor/actions';
+import { runPhotoImport } from '@/features/editor/photoImport';
 import { pickAndDecode } from '@/features/editor/photoPicker';
+import { releasePhoto } from '@/media/releasePhoto';
 import { PRESET_NAMES } from '@/features/editor/posterLabel';
 import { editorStore } from '@/features/editor/store';
 import { BLANK_SLOT_ID, blankScene, newTextLayer } from '@/features/templates/blank';
@@ -46,6 +48,14 @@ export default function CreateRoute() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const open = () => router.replace('/editor');
 
   const start = async () => {
@@ -55,18 +65,24 @@ export default function CreateRoute() {
       open();
       return;
     }
+    if (busy) return;
     setBusy(true);
     try {
-      const picked = await pickAndDecode();
-      if (!picked) return; // picker cancelled: stay on the sheet, unchanged
-      let scene = placePhoto(blankScene(preset), BLANK_SLOT_ID, picked.source);
-      scene = addText(scene, newTextLayer('text-1', 0, '#FFFFFFFF'));
-      editorStore.getState().load(scene, null, { [picked.source.source]: picked.image });
-      open();
+      await runPhotoImport(
+        pickAndDecode,
+        () => mounted.current, // the sheet was dismissed: drop the photo, open nothing
+        (picked) => {
+          let scene = placePhoto(blankScene(preset), BLANK_SLOT_ID, picked.source);
+          scene = addText(scene, newTextLayer('text-1', 0, '#FFFFFFFF', preset));
+          editorStore.getState().load(scene, null, { [picked.source.source]: picked.image });
+          open();
+        },
+        releasePhoto,
+      );
     } catch (e) {
-      setError(e instanceof UserFacingError ? e.message : 'The photo picker could not be opened.');
+      if (mounted.current) setError(e instanceof UserFacingError ? e.message : 'The photo picker could not be opened.');
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 

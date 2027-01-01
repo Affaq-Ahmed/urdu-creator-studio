@@ -10,7 +10,7 @@ import { decode, pixelAt, rampImage, rgba, solidImage } from '@/rendering/__test
 import { makeTestFontProvider } from '@/rendering/__tests__/testFonts';
 import { FITTED, OUTPUT_PRESETS, textLayers, type PresetId, type Scene } from '@/rendering/scene';
 
-import { blankScene } from '../blank';
+import { blankScene, newTextLayer } from '../blank';
 import { imageModules, TEMPLATES, templateById } from '../registry';
 import { assetKey, sceneFromTemplate } from '../schema';
 
@@ -169,5 +169,18 @@ describe('fixture default text', () => {
     const scene = sceneFromTemplate(templateById(id)!.template);
     const overflowing = textLayers(scene).filter((l) => layoutTextLayer(l, OUTPUT_PRESETS[scene.preset], fonts).overflows);
     expect(overflowing.map((l) => l.id)).toEqual([]);
+  });
+});
+
+describe('default text layers', () => {
+  test.each(Object.keys(OUTPUT_PRESETS) as PresetId[])('three defaults fit their boxes and the canvas at %s', (preset) => {
+    const size = OUTPUT_PRESETS[preset];
+    for (let i = 0; i < 3; i++) {
+      const layer = newTextLayer(`t${i}`, i, '#1D1B18FF', preset);
+      const layout = layoutTextLayer(layer, size, fonts);
+      expect(layout.overflows).toBe(false);
+      expect(layer.rect.y + layer.rect.h).toBeLessThanOrEqual(1);
+      expect(layout.box.y + layout.paragraph.getHeight()).toBeLessThanOrEqual(size.height);
+    }
   });
 });

@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import {
   GestureDetector,
+  useCompetingGestures,
   useExclusiveGestures,
   usePanGesture,
   usePinchGesture,
@@ -18,7 +19,7 @@ import { hitTest } from '../hitTest';
 import { posterLabel } from '../posterLabel';
 import { editorStore, useEditor } from '../store';
 import { fitStage, toCanvasPoint } from '../stage';
-import { applyStageGesture, gestureTarget, type GestureTarget } from '../stageGesture';
+import { applyStageGesture, gestureTarget, PAN_MIN_DISTANCE, TAP_MAX_DISTANCE, type GestureTarget } from '../stageGesture';
 import { EditorChrome } from './EditorChrome';
 
 type Props = {
@@ -88,7 +89,7 @@ export function Stage({ resources, overflowing, onAddPhoto, onEditText }: Props)
 
   const pan = usePanGesture({
     runOnJS: true,
-    minDistance: 4,
+    minDistance: PAN_MIN_DISTANCE,
     maxPointers: 1,
     onActivate: (e) => begin('pan', e.x - e.translationX, e.y - e.translationY),
     onUpdate: (e) => {
@@ -111,10 +112,11 @@ export function Stage({ resources, overflowing, onAddPhoto, onEditText }: Props)
     const state = editorStore.getState();
     state.select(hitTest(state.history.present, toCanvasPoint(stage, { x, y })));
   };
-  const tap = useTapGesture({ runOnJS: true, onActivate: (e) => select(e.x, e.y) });
+  const tap = useTapGesture({ runOnJS: true, maxDistance: TAP_MAX_DISTANCE, onActivate: (e) => select(e.x, e.y) });
   const doubleTap = useTapGesture({
     runOnJS: true,
     numberOfTaps: 2,
+    maxDistance: TAP_MAX_DISTANCE,
     onActivate: (e) => {
       const state = editorStore.getState();
       const hit = hitTest(state.history.present, toCanvasPoint(stage, { x: e.x, y: e.y }));
@@ -123,7 +125,9 @@ export function Stage({ resources, overflowing, onAddPhoto, onEditText }: Props)
     },
   });
   const taps = useExclusiveGestures(doubleTap, tap);
-  const gesture = useSimultaneousGestures(pan, pinch, taps);
+  // Pan and pinch run together; taps compete with them, so whichever activates first cancels the other.
+  const transform = useSimultaneousGestures(pan, pinch);
+  const gesture = useCompetingGestures(transform, taps);
 
   return (
     <GestureDetector gesture={gesture}>

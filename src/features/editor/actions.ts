@@ -84,11 +84,18 @@ export function moveText(scene: Scene, id: string, dx: number, dy: number): Scen
 
 /** Corner resize: grows or shrinks the box from its top-left corner. */
 export function resizeText(scene: Scene, id: string, dw: number, dh: number): Scene {
-  return editText(scene, id, (l) => {
-    const w = clamp(l.rect.w + dw, MIN_TEXT_BOX, 1 - l.rect.x);
-    const h = clamp(l.rect.h + dh, MIN_TEXT_BOX, 1 - l.rect.y);
-    return { ...l, rect: { ...l.rect, w, h } };
-  });
+  return editText(scene, id, (l) => resizeBox(l, dw, dh));
+}
+
+function resizeBox(l: TextLayer, dw: number, dh: number): TextLayer {
+  const w = clamp(l.rect.w + dw, MIN_TEXT_BOX, 1 - l.rect.x);
+  const h = clamp(l.rect.h + dh, MIN_TEXT_BOX, 1 - l.rect.y);
+  return { ...l, rect: { ...l.rect, w, h } };
+}
+
+/** Sets the box size directly (Size panel), with the same bounds as the corner drag. */
+export function setTextBox(scene: Scene, id: string, size: { w?: number; h?: number }): Scene {
+  return editText(scene, id, (l) => resizeBox(l, (size.w ?? l.rect.w) - l.rect.w, (size.h ?? l.rect.h) - l.rect.h));
 }
 
 /** Pinch: scales the font size. */

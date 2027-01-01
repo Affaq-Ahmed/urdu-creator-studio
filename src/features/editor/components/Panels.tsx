@@ -17,6 +17,7 @@ import {
   moveText,
   panPhoto,
   setBackground,
+  setTextBox,
   setPhotoFit,
   setPhotoZoom,
   textLimitReason,
@@ -97,10 +98,19 @@ function TextPanel({ panel, layer, scene }: { panel: string; layer: TextLayer; s
             label="Box width"
             value={layer.rect.w}
             min={MIN_TEXT_BOX}
-            max={1}
+            max={1 - layer.rect.x}
             step={0.01}
             format={(v) => `${Math.round(v * 100)}%`}
-            {...valueTransaction((base, v) => updateText(base, layer.id, { rect: { ...layer.rect, w: Math.min(v, 1 - layer.rect.x) } }))}
+            {...valueTransaction((base, v) => setTextBox(base, layer.id, { w: v }))}
+          />
+          <ValueControl
+            label="Box height"
+            value={layer.rect.h}
+            min={MIN_TEXT_BOX}
+            max={1 - layer.rect.y}
+            step={0.01}
+            format={(v) => `${Math.round(v * 100)}%`}
+            {...valueTransaction((base, v) => setTextBox(base, layer.id, { h: v }))}
           />
         </View>
       );

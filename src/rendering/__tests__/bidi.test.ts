@@ -17,3 +17,22 @@ test('text with no strong character falls back (Urdu-first app default: rtl)', (
   expect(baseDirection('2026!')).toBe('rtl');
   expect(baseDirection('2026!', 'ltr')).toBe('ltr');
 });
+
+describe('first strong character with explicit marks and isolates (Unicode Bidi P2)', () => {
+  test.each([
+    ['RLM before Latin text is strong RTL', '\u200FHappy Birthday علی!', 'rtl'],
+    ['LRM before Urdu text is strong LTR', '\u200Eپاکستان', 'ltr'],
+    ['Arabic letter mark is strong RTL', '\u061CABC', 'rtl'],
+    ['LTR isolate content is skipped', '\u2066پاکستان\u2069 Hello', 'ltr'],
+    ['RTL isolate content is skipped', '\u2067Hello\u2069 پاکستان', 'rtl'],
+    ['first-strong isolate content is skipped', '\u2068Hello\u2069 پاکستان', 'rtl'],
+    ['nested isolates are skipped to their matching PDI', '\u2066a\u2067b\u2069c\u2069 پاکستان', 'rtl'],
+    ['an unclosed isolate hides the rest of the paragraph', '\u2066Hello', 'rtl'],
+  ] as const)('%s', (_label, text, expected) => {
+    expect(baseDirection(text, 'rtl')).toBe(expected);
+  });
+
+  test('an unclosed isolate falls back to the given direction', () => {
+    expect(baseDirection('\u2067پاکستان', 'ltr')).toBe('ltr');
+  });
+});

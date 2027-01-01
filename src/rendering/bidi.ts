@@ -30,12 +30,30 @@ function strongDirection(ch: string): Direction | null {
   return null;
 }
 
+const LRM = '\u200E';
+const RLM = '\u200F';
+const ISOLATE_INITIATORS = new Set(['\u2066', '\u2067', '\u2068']); // LRI, RLI, FSI
+const PDI = '\u2069';
+
 /**
- * Paragraph base direction from the first strong character (Unicode Bidi P2–P3).
+ * Paragraph base direction from the first strong character (Unicode Bidi P2–P3): explicit marks
+ * (LRM, RLM, ALM) count as strong, and text inside isolates (LRI/RLI/FSI … PDI) is skipped.
  * Text is never reordered here; this only chooses the paragraph direction Skia lays out with.
  */
 export function baseDirection(text: string, fallback: Direction = 'rtl'): Direction {
+  let isolateDepth = 0;
   for (const ch of text) {
+    if (ISOLATE_INITIATORS.has(ch)) {
+      isolateDepth++;
+      continue;
+    }
+    if (ch === PDI) {
+      if (isolateDepth > 0) isolateDepth--;
+      continue;
+    }
+    if (isolateDepth > 0) continue;
+    if (ch === LRM) return 'ltr';
+    if (ch === RLM) return 'rtl';
     const dir = strongDirection(ch);
     if (dir) return dir;
   }

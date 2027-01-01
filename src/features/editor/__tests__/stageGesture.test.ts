@@ -4,7 +4,7 @@ import { sceneFromTemplate } from '@/features/templates/schema';
 import { textLayers } from '@/rendering/scene';
 
 import { addText, placePhoto } from '../actions';
-import { applyStageGesture, gestureTarget, HANDLE_SIZE } from '../stageGesture';
+import { applyStageGesture, gestureTarget, HANDLE_SIZE, PAN_MIN_DISTANCE, TAP_MAX_DISTANCE } from '../stageGesture';
 import { fitStage } from '../stage';
 
 const stage = fitStage('9:16', { width: 400, height: 700 }); // poster 351.6 × 625 dp-ish
@@ -75,4 +75,10 @@ describe('applyStageGesture', () => {
     expect(zoomed.scene.slots[0].photo!.scale).toBe(2);
     expect(zoomed.scene.slots[0].photo!.offsetX).toBeCloseTo(0.2, 9);
   });
+});
+
+test('a movement that starts a pan is too far to also count as a tap', () => {
+  // Android's tap ignores distance unless set; the stage sets it so a short drag never selects.
+  expect(TAP_MAX_DISTANCE).toBeGreaterThan(0);
+  expect(TAP_MAX_DISTANCE).toBeLessThanOrEqual(PAN_MIN_DISTANCE);
 });

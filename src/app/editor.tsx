@@ -11,7 +11,9 @@ import { ExportSheet } from '@/features/editor/components/ExportSheet';
 import { Stage } from '@/features/editor/components/Stage';
 import { TextEntry } from '@/features/editor/components/TextEntry';
 import { overflowingLayers } from '@/features/editor/overflow';
+import { runPhotoImport } from '@/features/editor/photoImport';
 import { pickAndDecode } from '@/features/editor/photoPicker';
+import { releasePhoto } from '@/media/releasePhoto';
 import { selectionAnnouncement } from '@/features/editor/posterLabel';
 import { editorStore, useEditor } from '@/features/editor/store';
 import { useSceneResources } from '@/features/editor/useSceneResources';
@@ -33,7 +35,7 @@ export default function EditorRoute() {
   const canUndo = useEditor((s) => s.history.past.length > 0);
   const canRedo = useEditor((s) => s.history.future.length > 0);
   const { resources, missing, error: assetError } = useSceneResources();
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingRequest, setEditingId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -41,7 +43,9 @@ export default function EditorRoute() {
   const [leaving, setLeaving] = useState(false);
 
   const overflowing = useMemo(() => (resources ? overflowingLayers(scene, resources.fonts) : []), [scene, resources]);
-  const editingLayer = editingId ? textLayers(scene).find((l) => l.id === editingId) : undefined;
+  const editingLayer = editingRequest ? textLayers(scene).find((l) => l.id === editingRequest) : undefined;
+  // Entry is active only while its layer exists, so a vanished layer can never leave the stage locked.
+  const editingId = editingLayer ? editingRequest : null;
 
   // Announce selection changes to screen readers.
   const lastSelection = useRef(selection);
@@ -58,19 +62,37 @@ export default function EditorRoute() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // One import at a time; a result is placed only in the poster (and screen) that asked for it.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const importing = useRef(false);
   const onPickPhoto = useCallback(async () => {
-    const slot = editorStore.getState().history.present.slots[0];
-    if (!slot) return;
+    const start = editorStore.getState();
+    const slot = start.history.present.slots[0];
+    if (!slot || importing.current) return;
+    importing.current = true;
     setNotice(null);
     try {
-      const picked = await pickAndDecode();
-      if (!picked) return; // cancelled: nothing changes
-      const state = editorStore.getState();
-      state.addPhoto(picked.source.source, picked.image);
-      state.apply((s) => placePhoto(s, slot.id, picked.source));
-      state.select({ kind: 'photo', slotId: slot.id });
+      await runPhotoImport(
+        pickAndDecode,
+        () => mounted.current && editorStore.getState().draft === start.draft,
+        (picked) => {
+          const state = editorStore.getState();
+          state.addPhoto(picked.source.source, picked.image);
+          state.apply((s) => placePhoto(s, slot.id, picked.source));
+          state.select({ kind: 'photo', slotId: slot.id });
+        },
+        releasePhoto,
+      );
     } catch (e) {
-      setNotice(e instanceof UserFacingError ? e.message : 'This photo could not be opened.');
+      if (mounted.current) setNotice(e instanceof UserFacingError ? e.message : 'This photo could not be opened.');
+    } finally {
+      importing.current = false;
     }
   }, []);
 
@@ -80,7 +102,7 @@ export default function EditorRoute() {
     const index = textLayers(s).length;
     const id = `text-${Date.now().toString(36)}`;
     const photo = s.slots[0]?.photo;
-    state.apply((current) => addText(current, newTextLayer(id, index, photo ? '#FFFFFFFF' : '#1D1B18FF')));
+    state.apply((current) => addText(current, newTextLayer(id, index, photo ? '#FFFFFFFF' : '#1D1B18FF', s.preset)));
     if (editorStore.getState().history.present.layers.some((l) => l.id === id)) {
       state.select({ kind: 'text', id });
       setEditingId(id);
@@ -127,8 +149,8 @@ export default function EditorRoute() {
           leading={<IconButton icon="close" label="Close editor" onPress={requestClose} />}
           trailing={
             <>
-              <IconButton icon="undo" label="Undo" disabled={!canUndo} onPress={() => editorStore.getState().undo()} />
-              <IconButton icon="redo" label="Redo" disabled={!canRedo} onPress={() => editorStore.getState().redo()} />
+              <IconButton icon="undo" label="Undo" disabled={!canUndo || editingId !== null} onPress={() => editorStore.getState().undo()} />
+              <IconButton icon="redo" label="Redo" disabled={!canRedo || editingId !== null} onPress={() => editorStore.getState().redo()} />
               <View style={styles.export}>
                 <Button label="Export" onPress={() => setExporting(true)} />
               </View>

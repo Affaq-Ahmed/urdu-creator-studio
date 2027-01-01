@@ -11,6 +11,7 @@ import {
   MAX_FONT_SIZE_REL,
   MIN_FONT_SIZE_REL,
   MIN_TEXT_BOX,
+  setTextBox,
   moveText,
   panPhoto,
   placePhoto,
@@ -189,5 +190,19 @@ describe.each(['f-full', 'f-rounded', 'f-circle'])('photo in placeholder, %s (A3
     expect(panPhoto(s, 'photo1', 0.1, 0)).toBe(s);
     expect(zoomPhoto(s, 'nope', 2)).toBe(s);
     expect(placePhoto(s, 'nope', photoA)).toBe(s);
+  });
+});
+
+describe('setTextBox (button path for the corner drag)', () => {
+  const base = () => addText(blankScene('9:16'), { ...newTextLayer('t0'), rect: { x: 0.1, y: 0.7, w: 0.5, h: 0.1 } });
+  const rect = (s: ReturnType<typeof base>) => (s.layers.find((l) => l.id === 't0') as TextLayer).rect;
+
+  test('sets width and height, keeping the position', () => {
+    expect(rect(setTextBox(base(), 't0', { w: 0.6, h: 0.2 }))).toEqual({ x: 0.1, y: 0.7, w: 0.6, h: 0.2 });
+  });
+
+  test('clamps like the drag: at least the minimum box, never past the canvas edge', () => {
+    expect(rect(setTextBox(base(), 't0', { h: 0.9 })).h).toBeCloseTo(0.3);
+    expect(rect(setTextBox(base(), 't0', { w: 0.001 })).w).toBe(MIN_TEXT_BOX);
   });
 });

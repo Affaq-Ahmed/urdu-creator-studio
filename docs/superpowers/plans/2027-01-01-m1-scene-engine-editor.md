@@ -40,3 +40,15 @@ Task 5: Ruling: text entry sits in the layout flow, not absolute — SCREEN_SPEC
 Task 5: Ruling: f-circle text box 0.14 → 0.18 tall (y 0.72 → 0.70) — the Nastaliq fallback for "علی" makes the line 175 px in a 151 px box, so the fixture opened with an overflow warning; new test "every fixture opens without an overflow warning" — cost if wrong: fixture layout only
 Task 5: Note: web preview, two clicks 0 ms apart (stage, then Dock) once selected the wrong layer; not reproduced at human speed; recheck tap/double-tap on devices at M4
 Task 5: complete (S1 Create sheet, S2 editor: stage gestures, chrome, dock, panels, text entry, export sheet, discard guard; web preview walkthrough) — npm run check: 304/304, expo-doctor 20/20; expo export android and web exit 0
+Review 1 (Codex, BLOCKED, 8 findings; all reproduced from code and fixed test-first):
+Final: fixed R1-B1 undo during text entry dropped typing — store ignores undo/redo/apply while a transaction is open; Undo/Redo disabled during entry; editing id is derived from an existing layer — store test "undo and redo are ignored while a transaction is open" RED→GREEN
+Final: fixed R1-B2 late photo import could land in another poster — runPhotoImport places a result only if the same screen and draft are still active, else releases it; one import at a time; store `draft` bumps on load — photoImport tests RED→GREEN
+Final: fixed R1-B3 photos retained past the undo limit — store keeps only photos reachable from past/present/future/open transaction and releases the rest (dispose + delete the app-owned cache copy only) — store "photo resources follow the history" and releasePhoto tests RED→GREEN
+Final: Ruling: a discarded poster's photos are released on the next load, not on editor unmount — an unmount reset would wipe the poster under React StrictMode's double effects in development — cost if wrong: one poster's cache copies linger until the next poster or OS cache purge
+Final: fixed R1-B4 short drag could pan and tap — taps get maxDistance 8 dp (= pan activation), and compete with pan/pinch — stageGesture invariant test RED→GREEN; native arbitration cannot be unit-tested (RNGH jest utils fire single gestures): added to the M4 device checklist
+Final: fixed R1-B5 grapheme fallback miscounted ZWNJ/ZWJ/standalone marks — fallback rewritten to UAX #29 GB3–GB13 — grapheme edge tests vs Intl.Segmenter RED→GREEN
+Final: fixed R1-B6 auto direction ignored LRM/RLM and isolates — baseDirection implements P2 marks and isolate skipping — bidi P2 tests RED→GREEN
+Final: fixed R1-B7 no button path for text box height — setTextBox action and a Box height control — actions and Panels component tests RED→GREEN
+Final: fixed R1-B8 default text clipped in landscape — default font size follows the canvas's shorter side — "three defaults fit at every preset" RED→GREEN (16:9 failed)
+Final: Ruling: ValueControl shows its label on screen (hidden from screen readers, which hear it on the slider) — three unlabeled sliders in the Size panel were ambiguous in the web preview — cost if wrong: one text line per control
+Final: fix pass suite — npm run check: 373/373, expo-doctor 20/20

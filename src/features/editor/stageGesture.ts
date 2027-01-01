@@ -10,6 +10,10 @@ import { toCanvasPoint, type StageBox } from './stage';
 export const HANDLE_SIZE = 48;
 /** DESIGN_SYSTEM §5: snap when the centre is within 8 dp of a canvas centre line. */
 export const SNAP_DP = 8;
+/** Movement (dp) before a one-finger drag becomes a pan. */
+export const PAN_MIN_DISTANCE = 8;
+/** Movement (dp) after which a touch is no longer a tap; at most the pan threshold, so no drag also selects. */
+export const TAP_MAX_DISTANCE = 8;
 
 export type GestureTarget = { kind: 'move'; id: string } | { kind: 'resize'; id: string } | { kind: 'photo'; slotId: string } | null;
 

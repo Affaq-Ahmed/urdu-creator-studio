@@ -122,6 +122,12 @@ describe('accessibility and touch targets (A12)', () => {
     expect(target(screen.getByRole('button', { name: 'Increase Size' }), 'height')).toBeGreaterThanOrEqual(48);
   });
 
+  test('ValueControl shows its label on screen, read once (by the slider) for screen readers', async () => {
+    await render(<ValueControl label="Box height" value={5} min={1} max={10} step={1} onBegin={noop} onChange={noop} onEnd={noop} />);
+    expect(screen.getByText('Box height', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText('Box height')).toBeNull();
+  });
+
   test('ValueControl stops at its limits', async () => {
     const onChange = jest.fn();
     await render(<ValueControl label="Opacity" value={100} min={10} max={100} step={10} onBegin={noop} onChange={onChange} onEnd={noop} />);

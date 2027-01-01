@@ -3,7 +3,8 @@ import { blankScene, newTextLayer } from '@/features/templates/blank';
 import { templateById } from '@/features/templates/registry';
 import { sceneFromTemplate } from '@/features/templates/schema';
 
-import { addText, moveText, placePhoto, panPhoto, updateText, zoomPhoto } from '../actions';
+import { addText, moveText, placePhoto, panPhoto, setBackground, updateText, zoomPhoto } from '../actions';
+import { HISTORY_LIMIT } from '../history';
 import { overflowingLayers } from '../overflow';
 import { createEditorStore, exportableScene } from '../store';
 
@@ -108,8 +109,71 @@ test('loading a new poster resets selection, panel and history, and takes the ph
   const store = newStore();
   store.getState().apply((s) => updateText(s, 'title', { color: '#000000FF' }));
   store.getState().select({ kind: 'text', id: 'title' });
-  store.getState().load(blankScene('1:1'), null, { 'file:///c.jpg': { id: 'C' } as never });
+  const withC = placePhoto(blankScene('1:1'), 'photo1', { source: 'file:///c.jpg', width: 10, height: 10 });
+  store.getState().load(withC, null, { 'file:///c.jpg': { id: 'C' } as never });
   expect(store.getState()).toMatchObject({ selection: null, panel: null, templateId: null });
   expect(store.getState().history.past).toHaveLength(0);
   expect(Object.keys(store.getState().photos)).toEqual(['file:///c.jpg']);
+});
+
+test('undo and redo are ignored while a transaction is open, so text entry never loses typing', () => {
+  const store = newStore();
+  store.getState().apply((s) => setBackground(s, '#000000FF'));
+  store.getState().beginGesture();
+  store.getState().updateGesture((s) => updateText(s, 'title', { text: 'first' }));
+  store.getState().undo();
+  store.getState().redo();
+  store.getState().updateGesture((s) => updateText(s, 'title', { text: 'first second' }));
+  store.getState().endGesture();
+  const title = (s: any) => s.layers.find((l: any) => l.id === 'title').text;
+  expect(title(store.getState().history.present)).toBe('first second');
+  expect(store.getState().history.present.backgroundColor).toBe('#000000FF');
+  store.getState().undo();
+  expect(title(store.getState().history.present)).not.toBe('first second');
+  expect(store.getState().history.present.backgroundColor).toBe('#000000FF');
+});
+
+describe('photo resources follow the history', () => {
+  const src = (i: number) => ({ source: `file:///p${i}.jpg`, width: 100, height: 100 });
+
+  test('images no longer reachable by undo or redo are released, and the count stays bounded', () => {
+    const released: string[] = [];
+    const store = createEditorStore({ release: (source) => released.push(source) });
+    store.getState().load(blankScene('9:16'));
+    for (let i = 0; i < 100; i++) {
+      store.getState().addPhoto(src(i).source, { id: i } as never);
+      store.getState().apply((s) => placePhoto(s, 'photo1', src(i)));
+    }
+    const kept = Object.keys(store.getState().photos);
+    expect(kept.length).toBeLessThanOrEqual(HISTORY_LIMIT + 1);
+    expect(kept).toContain(src(99).source);
+    expect(released).toContain(src(0).source);
+    expect(released.length + kept.length).toBe(100);
+  });
+
+  test('a redo branch dropped by a new edit releases its photos; undoable ones stay', () => {
+    const released: string[] = [];
+    const store = createEditorStore({ release: (source) => released.push(source) });
+    store.getState().load(blankScene('9:16'));
+    store.getState().addPhoto(src(1).source, { id: 1 } as never);
+    store.getState().apply((s) => placePhoto(s, 'photo1', src(1)));
+    store.getState().addPhoto(src(2).source, { id: 2 } as never);
+    store.getState().apply((s) => placePhoto(s, 'photo1', src(2)));
+    store.getState().undo();
+    expect(released).toEqual([]);
+    store.getState().apply((s) => setBackground(s, '#000000FF'));
+    expect(released).toEqual([src(2).source]);
+    expect(Object.keys(store.getState().photos)).toEqual([src(1).source]);
+  });
+
+  test('loading another poster releases the previous poster photos', () => {
+    const released: string[] = [];
+    const store = createEditorStore({ release: (source) => released.push(source) });
+    store.getState().load(blankScene('9:16'));
+    store.getState().addPhoto(src(1).source, { id: 1 } as never);
+    store.getState().apply((s) => placePhoto(s, 'photo1', src(1)));
+    store.getState().load(blankScene('1:1'));
+    expect(released).toEqual([src(1).source]);
+    expect(store.getState().photos).toEqual({});
+  });
 });

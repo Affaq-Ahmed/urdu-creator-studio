@@ -2,6 +2,7 @@ import type { SkImage } from '@shopify/react-native-skia';
 import { createStore, useStore } from 'zustand';
 
 import { blankScene } from '@/features/templates/blank';
+import { releasePhoto } from '@/media/releasePhoto';
 import type { Scene } from '@/rendering/scene';
 
 import { commit, createHistory, redo, undo, type History } from './history';
@@ -15,9 +16,14 @@ export type EditorState = {
   /** Scene at gesture start; gesture updates replace `present` without adding steps. */
   gestureBase: Scene | null;
   templateId: string | null;
+  /** Changes on every load: async work started for one poster checks it before touching another. */
+  draft: number;
   selection: Selection;
   panel: Panel;
-  /** Decoded user photos by PlacedPhoto.source; kept for the session so undo can restore any of them. */
+  /**
+   * Decoded user photos by PlacedPhoto.source. Kept while any scene in the history (or the open
+   * transaction) refers to them, so undo can restore them; released once unreachable.
+   */
   photos: Record<string, SkImage>;
   load: (scene: Scene, templateId?: string | null, photos?: Record<string, SkImage>) => void;
   addPhoto: (source: string, image: SkImage) => void;
@@ -33,26 +39,74 @@ export type EditorState = {
   openPanel: (panel: Panel) => void;
 };
 
-function keepValidSelection(state: EditorState, history: History<Scene>): Partial<EditorState> {
-  const valid = selectionExists(history.present, state.selection);
-  return { history, gestureBase: null, ...(valid ? {} : { selection: null, panel: null }) };
+type Release = (source: string, image: SkImage) => void;
+
+/** Sources of the photos placed in any scene undo, redo or the open transaction can reach. */
+function reachableSources(history: History<Scene>, gestureBase: Scene | null): Set<string> {
+  const sources = new Set<string>();
+  const scenes = [...history.past, history.present, ...history.future, ...(gestureBase ? [gestureBase] : [])];
+  for (const scene of scenes) for (const slot of scene.slots) if (slot.photo) sources.add(slot.photo.source);
+  return sources;
 }
 
-export function createEditorStore() {
+/** Drops (and releases) photos nothing can reach any more; returns the same map when none are dropped. */
+function prunePhotos(
+  photos: Record<string, SkImage>,
+  history: History<Scene>,
+  gestureBase: Scene | null,
+  release: Release,
+): Record<string, SkImage> {
+  const reachable = reachableSources(history, gestureBase);
+  const dropped = Object.keys(photos).filter((source) => !reachable.has(source));
+  if (dropped.length === 0) return photos;
+  const kept = { ...photos };
+  for (const source of dropped) {
+    release(source, kept[source]);
+    delete kept[source];
+  }
+  return kept;
+}
+
+function keepValidSelection(state: EditorState, history: History<Scene>, release: Release): Partial<EditorState> {
+  const valid = selectionExists(history.present, state.selection);
+  const photos = prunePhotos(state.photos, history, null, release);
+  return { history, gestureBase: null, photos, ...(valid ? {} : { selection: null, panel: null }) };
+}
+
+export type EditorStoreOptions = {
+  /** Called once for each photo the history can no longer reach (dispose it, delete its app-owned copy). */
+  release?: Release;
+};
+
+export function createEditorStore({ release = () => {} }: EditorStoreOptions = {}) {
   return createStore<EditorState>()((set) => ({
     history: createHistory(blankScene('9:16')),
     gestureBase: null,
     templateId: null,
+    draft: 0,
     selection: null,
     panel: null,
     photos: {},
     load: (scene, templateId = null, photos = {}) =>
-      set({ history: createHistory(scene), gestureBase: null, templateId, selection: null, panel: null, photos }),
+      set((s) => {
+        const history = createHistory(scene);
+        for (const [source, image] of Object.entries(s.photos)) if (photos[source] !== image) release(source, image);
+        return {
+          history,
+          gestureBase: null,
+          templateId,
+          draft: s.draft + 1,
+          selection: null,
+          panel: null,
+          photos: prunePhotos(photos, history, null, release),
+        };
+      }),
     addPhoto: (source, image) => set((s) => ({ photos: { ...s.photos, [source]: image } })),
     apply: (fn) =>
       set((s) => {
+        if (s.gestureBase) return {}; // a transaction is open; it commits as one step at its end
         const history = commit(s.history, fn(s.history.present));
-        return history === s.history ? {} : keepValidSelection(s, history);
+        return history === s.history ? {} : keepValidSelection(s, history, release);
       }),
     beginGesture: () => set((s) => ({ gestureBase: s.history.present })),
     updateGesture: (fn) =>
@@ -60,17 +114,19 @@ export function createEditorStore() {
     endGesture: () =>
       set((s) => {
         if (!s.gestureBase) return {};
-        return { history: commit(s.history, s.history.present, s.gestureBase), gestureBase: null };
+        const history = commit(s.history, s.history.present, s.gestureBase);
+        return { history, gestureBase: null, photos: prunePhotos(s.photos, history, null, release) };
       }),
-    undo: () => set((s) => keepValidSelection(s, undo(s.history))),
-    redo: () => set((s) => keepValidSelection(s, redo(s.history))),
+    // While a transaction (gesture, slider, text entry) is open, undo/redo would discard it.
+    undo: () => set((s) => (s.gestureBase ? {} : keepValidSelection(s, undo(s.history), release))),
+    redo: () => set((s) => (s.gestureBase ? {} : keepValidSelection(s, redo(s.history), release))),
     select: (selection) => set((s) => (s.selection === selection ? {} : { selection, panel: null })),
     openPanel: (panel) => set({ panel }),
   }));
 }
 
 /** The editor used by the app (one poster at a time in M1). */
-export const editorStore = createEditorStore();
+export const editorStore = createEditorStore({ release: releasePhoto });
 
 export function useEditor<T>(selector: (state: EditorState) => T): T {
   return useStore(editorStore, selector);
