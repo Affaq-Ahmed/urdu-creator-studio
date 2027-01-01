@@ -82,3 +82,45 @@ describe.each([
 test('the per-layer limit is the PRD 200 grapheme clusters', () => {
   expect(MAX_TEXT_GRAPHEMES).toBe(200);
 });
+
+describe('fallback agrees with Intl.Segmenter beyond the hand-picked cases', () => {
+  test.each([
+    ['emoji ZWJ sequence broken by a spacing mark', '👩\u093E\u200D👩'.repeat(200), 400],
+    ['Thai sara am is a spacing mark', 'กำ'.repeat(200), 200],
+  ])('%s', (_label, text, expected) => {
+    expect(segmenterCount(text)).toBe(expected);
+    expect(countGraphemesFallback(text)).toBe(expected);
+  });
+
+  // Deterministic pseudo-random strings mixing the classes UAX #29 distinguishes.
+  function mulberry32(seed: number) {
+    return () => {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const POOL = [
+    ...'aZ9 .\r\n\t\u0000\u00AD\u200B\u200C\u200D\u2060\uFEFF\u200E\u200F\u061C',
+    ...'پاکستانِّٰٓ\u0610\u0600\u06DD\u0660',
+    ...'कष\u094D\u093C\u093E\u0947\u0902ক\u09CDষ\u0D15\u0D4D\u0D37',
+    ...'กำ\u0E31\u0E48ເຳ',
+    ...'가각\u1100\u1161\u11A8\uD7B0\uD7CB',
+    ...['👩', '👍', '🏽', '\uFE0F', '\u20E3', '\u{E0067}', '🇵', '🇰', '©', '\u{1F3FB}'],
+  ];
+  test('5000 random strings', () => {
+    const rand = mulberry32(20270101);
+    const failures: string[] = [];
+    for (let i = 0; i < 5000; i++) {
+      let s = '';
+      const len = 1 + Math.floor(rand() * 10);
+      for (let j = 0; j < len; j++) {
+        s += rand() < 0.8 ? POOL[Math.floor(rand() * POOL.length)] : String.fromCodePoint(Math.floor(rand() * 0x2ffff) % 0xd800);
+      }
+      if (countGraphemesFallback(s) !== segmenterCount(s)) failures.push(JSON.stringify(s));
+    }
+    expect(failures.slice(0, 10)).toEqual([]);
+  });
+});

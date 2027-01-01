@@ -1,6 +1,7 @@
 # M1 independent implementation review
 
-**Run `M1-20270101T075634Z-90507-31037`: BLOCKED after 2 of 2 reviews (status `needs-human`).** The owner then asked to complete M1 with `/build-and-review`. The five round-2 blockers are fixed (see below). A new run can start only after a human resolves this one at a terminal.
+**Run 1 `M1-20270101T075634Z-90507-31037`: BLOCKED after 2 of 2 reviews; resolved by the owner** ("owner approved fixing R2 findings and a new review run").
+**Run 2 `M1-20270101T165651Z-53499-14800`: open.** Review 1 on `bfc0059` BLOCKED (6 findings, all confirmed and fixed test-first, below). One review remains in this run.
 
 | Item | Result |
 | --- | --- |
@@ -36,10 +37,21 @@ Each finding was reproduced from the code and fixed with a failing test first. T
 | R2-B4 | An unclosed isolate hides the direction of the next paragraph | `baseDirection('\u2067 2026\nHappy Birthday علی!')` returns `rtl`, expected `ltr` | Isolates end at bidi class B separators; tests for each |
 | R2-B5 | Grapheme fallback lacks GB9c (Indic conjuncts) | Fallback counts 400 against Intl's 200 for `'क्\u200Dष'.repeat(200)`, and 2 against 1 for `'क्ष'` | GB9c from Indic_Conjunct_Break 15.1 data; conjunct cases compared with Intl.Segmenter |
 
+## Run 2, review 1 (candidate `bfc0059`): 6 blockers, all confirmed, fixed test-first
+
+| Id | Finding | Confirmation | Fix |
+| --- | --- | --- | --- |
+| R1-B1 | Close skipped the discard prompt while the first text edit was still open | `dirty` was `past.length > 0`; the open transaction was ignored | `isDirty`: committed steps, or an open transaction that changed the scene or has queued edits; used by ✕ and by navigation removal |
+| R1-B2 | A clamped photo drag cleared redo without changing the poster | A photo edit returned a new object even when the clamp changed nothing | A clamped edit that changes nothing returns the same photo, so it is no history step |
+| R1-B3 | Reopening text entry dropped the manual direction choice | The manual flag lived only in TextEntry state; Adjust never set one | `directionSource: 'manual'` on the layer, set by text entry and Adjust; typing keeps it |
+| R1-B4 | Leading BN/NSM/AN characters counted as strong RTL | Block ranges, not Bidi_Class; uncased LTR letters (Devanagari, Thai, CJK) were missed too | Strong L and R/AL from Unicode Bidi_Class tables (`scripts/gen-bidi-data.py`) |
+| R1-B5 | Fallback grapheme count wrong around spacing marks | Extend and SpacingMark were merged; a 5000-string property test found many more mismatches | Grapheme_Cluster_Break tables generated from ICU (`scripts/gen-grapheme-data.mjs`); property test against Intl.Segmenter |
+| R1-B6 | A sheet shown before the reduce-motion setting resolved slid | The hook started at `false` | Unknown counts as reduce (fade); the known value is shared, so later sheets slide from the first frame |
+
 ## Missing evidence (reported by the reviewer)
 
 - A1, A3, A8: now in `docs/evidence/m1/web-preview/` (labelled "Web preview, not device"; reproducible with `scripts/m1-web-evidence.mjs`).
 - A13: dependency versions and results recorded in PROGRESS (done with this handoff).
-- A14: no passing independent review.
-- Hermes `Intl.Segmenter` availability on SDK 58 is unverified (decides whether the grapheme fallback is a production path).
+- A14: no passing independent review yet (run 2 has one review left).
+- Hermes `Intl.Segmenter` availability on SDK 58 is unverified. The fallback now matches Intl.Segmenter on 5000 random strings and the reported cases, so either path gives the same A6 limit; runtime confirmation stays with M4.
 - Device: D1–D13 and AC10 deferred to M4. M1 gesture checks E1–E3 (short-drag arbitration, quick tap sequences, import during text entry) added to `docs/features/M0-device-checklist.md`.

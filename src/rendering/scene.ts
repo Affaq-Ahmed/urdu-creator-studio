@@ -28,6 +28,8 @@ export type TextLayer = {
   text: string;
   fontId: FontId;
   direction: 'rtl' | 'ltr';
+  /** 'manual' once the person picks a direction; otherwise (absent or 'auto') typing follows the first strong character. */
+  directionSource?: 'auto' | 'manual';
   align: 'left' | 'center' | 'right';
   /** #RRGGBBAA */
   color: string;

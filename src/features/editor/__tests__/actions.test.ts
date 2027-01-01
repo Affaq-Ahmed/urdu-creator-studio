@@ -206,3 +206,16 @@ describe('setTextBox (button path for the corner drag)', () => {
     expect(rect(setTextBox(base(), 't0', { w: 0.001 })).w).toBe(MIN_TEXT_BOX);
   });
 });
+
+describe('a photo edit that clamps to no change is no edit (A7 redo)', () => {
+  test('panning a Cover photo that fills the slot exactly returns the same scene', () => {
+    const square = { source: 'file:///sq.jpg', width: 1080, height: 1080 };
+    const s = placePhoto(blankScene('1:1'), 'photo1', square);
+    expect(panPhoto(s, 'photo1', 0.2, -0.1)).toBe(s);
+  });
+
+  test('zooming out below 1x at the default framing returns the same scene', () => {
+    const s = placePhoto(fixture('f-rounded'), 'photo1', photoA);
+    expect(zoomPhoto(s, 'photo1', 0.5)).toBe(s);
+  });
+});

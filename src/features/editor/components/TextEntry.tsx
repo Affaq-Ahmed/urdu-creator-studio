@@ -22,7 +22,7 @@ export function TextEntry({ layer, onClose }: { layer: TextLayer; onClose: () =>
   const t = useTheme();
   const [text, setText] = useState(layer.text);
   const [direction, setDirection] = useState(layer.direction);
-  const [manual, setManual] = useState(false);
+  const [manual, setManual] = useState(layer.directionSource === 'manual');
   const [blocked, setBlocked] = useState<string | null>(null);
   const id = layer.id;
   const began = useRef(false);
@@ -36,8 +36,12 @@ export function TextEntry({ layer, onClose }: { layer: TextLayer; onClose: () =>
     };
   }, []);
 
-  const preview = (nextText: string, nextDirection: 'rtl' | 'ltr') =>
-    editorStore.getState().updateGesture((base) => updateText(base, id, { text: nextText, direction: nextDirection }));
+  const preview = (nextText: string, nextDirection: 'rtl' | 'ltr', chosen = manual) =>
+    editorStore
+      .getState()
+      .updateGesture((base) =>
+        updateText(base, id, { text: nextText, direction: nextDirection, ...(chosen ? { directionSource: 'manual' as const } : {}) }),
+      );
 
   const onChange = (next: string) => {
     if (countGraphemes(next) > MAX_TEXT_GRAPHEMES) {
@@ -82,7 +86,7 @@ export function TextEntry({ layer, onClose }: { layer: TextLayer; onClose: () =>
             onChange={(d) => {
               setManual(true);
               setDirection(d);
-              preview(text, d);
+              preview(text, d, true);
             }}
             options={[
               { value: 'rtl', label: 'RTL' },

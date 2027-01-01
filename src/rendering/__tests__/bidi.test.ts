@@ -46,3 +46,27 @@ describe('first strong character with explicit marks and isolates (Unicode Bidi 
     expect(baseDirection('\u2067پاکستان', 'ltr')).toBe('ltr');
   });
 });
+
+describe('strong characters come from Unicode Bidi_Class (L, R, AL)', () => {
+  const golden = 'Happy Birthday علی!';
+  test.each([
+    ['BOM (BN)', '\uFEFF'],
+    ['Arabic sign sallallahou (NSM)', '\u0610'],
+    ['Arabic number sign (AN)', '\u0600'],
+    ['Arabic-Indic digit (AN)', '\u0660'],
+  ])('%s before the Latin golden string stays ltr', (_label, prefix) => {
+    expect(baseDirection(prefix + golden)).toBe('ltr');
+  });
+
+  test.each([
+    ['Devanagari', 'नमस्ते علی'],
+    ['Thai', 'สวัสดี علی'],
+    ['CJK', '你好 علی'],
+  ])('uncased %s letters are strong ltr', (_label, text) => {
+    expect(baseDirection(text)).toBe('ltr');
+  });
+
+  test('an Arabic-script letter after leading marks and digits decides rtl', () => {
+    expect(baseDirection('\u0610\u06F1\u06F2 علی Happy', 'ltr')).toBe('rtl');
+  });
+});

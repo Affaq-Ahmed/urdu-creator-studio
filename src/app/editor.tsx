@@ -16,7 +16,7 @@ import { useDiscardOnRemove } from '@/features/editor/useDiscardOnRemove';
 import { pickAndDecode } from '@/features/editor/photoPicker';
 import { releasePhoto } from '@/media/releasePhoto';
 import { selectionAnnouncement } from '@/features/editor/posterLabel';
-import { editorStore, useEditor } from '@/features/editor/store';
+import { editorStore, isDirty, useEditor } from '@/features/editor/store';
 import { useSceneResources } from '@/features/editor/useSceneResources';
 import { newTextLayer } from '@/features/templates/blank';
 import { textLayers } from '@/rendering/scene';
@@ -110,7 +110,7 @@ export default function EditorRoute() {
     }
   }, []);
 
-  const dirty = canUndo;
+  const dirty = useEditor(isDirty);
   const requestClose = useCallback(() => {
     if (dirty) setConfirmClose(true);
     else router.back();

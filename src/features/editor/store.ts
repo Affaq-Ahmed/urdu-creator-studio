@@ -168,3 +168,13 @@ export function useEditor<T>(selector: (state: EditorState) => T): T {
 export function exportableScene(state: Pick<EditorState, 'history'>): Scene {
   return state.history.present;
 }
+
+/**
+ * Whether leaving would lose work: committed steps, or an open transaction (text entry, a drag)
+ * that has changed the scene or has edits queued behind it.
+ */
+export function isDirty(state: Pick<EditorState, 'history' | 'gestureBase' | 'queued'>): boolean {
+  if (state.history.past.length > 0) return true;
+  if (!state.gestureBase) return false;
+  return state.history.present !== state.gestureBase || state.queued.length > 0;
+}

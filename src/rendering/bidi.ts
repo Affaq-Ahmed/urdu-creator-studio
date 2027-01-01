@@ -1,32 +1,26 @@
+import { STRONG_LTR, STRONG_RTL } from './bidiData';
 import type { TextLayer } from './scene';
 
 type Direction = TextLayer['direction'];
 
-/** Strong right-to-left blocks: Hebrew, Arabic (incl. Urdu), Syriac, Thaana, NKo, presentation forms. */
-const RTL_RANGES: [number, number][] = [
-  [0x0590, 0x08ff],
-  [0xfb1d, 0xfdff],
-  [0xfe70, 0xfeff],
-  [0x10800, 0x10fff],
-  [0x1e800, 0x1efff],
-];
+/** Whether `cp` falls in a generated range table ([start, end, start, end, ...], sorted). */
+function inTable(table: readonly number[], cp: number): boolean {
+  let lo = 0;
+  let hi = table.length / 2 - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (cp < table[mid * 2]) hi = mid - 1;
+    else if (cp > table[mid * 2 + 1]) lo = mid + 1;
+    else return true;
+  }
+  return false;
+}
 
-/** Weak or neutral characters inside the RTL blocks: Arabic comma, digits, separators, combining marks. */
-const RTL_BLOCK_NEUTRALS: [number, number][] = [
-  [0x060c, 0x060c],
-  [0x064b, 0x066c],
-  [0x0670, 0x0670],
-  [0x06d6, 0x06ed],
-  [0x06f0, 0x06f9],
-];
-
-const inRanges = (cp: number, ranges: [number, number][]) => ranges.some(([lo, hi]) => cp >= lo && cp <= hi);
-
+/** Strong direction from Bidi_Class: L is ltr, R and AL are rtl; every other class is not strong. */
 function strongDirection(ch: string): Direction | null {
   const cp = ch.codePointAt(0)!;
-  if (inRanges(cp, RTL_RANGES)) return inRanges(cp, RTL_BLOCK_NEUTRALS) ? null : 'rtl';
-  // Cased letters (Latin, Greek, Cyrillic, …) are strong left-to-right.
-  if (ch.toLowerCase() !== ch.toUpperCase()) return 'ltr';
+  if (inTable(STRONG_RTL, cp)) return 'rtl';
+  if (inTable(STRONG_LTR, cp)) return 'ltr';
   return null;
 }
 

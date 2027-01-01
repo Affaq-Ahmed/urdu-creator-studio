@@ -60,3 +60,12 @@ Final: fixed R2-B4 an unclosed isolate leaked into the next paragraph — isolat
 Final: fixed R2-B5 fallback lacked GB9c — Indic conjunct rule (InCB 15.1 linkers/consonants) — grapheme tests vs Intl.Segmenter RED→GREEN
 Final: Ruling: `beforeRemove` is not used — this Expo Router build has no such event; `removed` is its documented after-removal event — cost if wrong: discard would not run (checked in the web preview)
 Final: evidence — labelled web-preview screenshots for A1, A3, A8 in docs/evidence/m1/web-preview (scripts/m1-web-evidence.mjs); M1 gesture checks E1–E3 added to the M4 device checklist
+Run 2 (`M1-20270101T165651Z-53499-14800`, started after the owner resolved run 1), review 1 on bfc0059: BLOCKED, 6 findings, all confirmed and fixed test-first:
+Final: fixed R1-B1 Close skipped the discard prompt during an open text edit — store `isDirty` — store tests RED→GREEN
+Final: fixed R1-B2 clamped photo drag cleared redo — no-op clamp returns the same photo — actions + store tests RED→GREEN
+Final: fixed R1-B3 manual direction lost on reopening — `directionSource` on the text layer — TextEntry tests RED→GREEN
+Final: fixed R1-B4 BN/NSM/AN treated as strong RTL — Bidi_Class tables (Unicode 15.1, scripts/gen-bidi-data.py) — bidi tests RED→GREEN
+Final: fixed R1-B5 fallback grapheme mismatches — GCB tables generated from ICU 78.3 (scripts/gen-grapheme-data.mjs) — reported cases + 5000-string property test RED→GREEN
+Final: fixed R1-B6 sheet slid before the reduce-motion setting was known — unknown counts as reduce; known value shared — reduceMotion test RED→GREEN
+Final: Ruling: `directionSource` is optional and absent means auto — templates and saved scenes need no migration and render unchanged — cost if wrong: a template direction could be overridden by typing, which matches pre-M1 behaviour
+Final: Ruling: grapheme tables are generated from this machine's ICU (Unicode 17), bidi tables from Python (Unicode 15.1) — both are the reference implementations the tests compare against; regenerate when Unicode changes — cost if wrong: rare new-script characters classed by an older version

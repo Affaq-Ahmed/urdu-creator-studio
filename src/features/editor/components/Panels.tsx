@@ -132,7 +132,7 @@ function TextPanel({ panel, layer, scene }: { panel: string; layer: TextLayer; s
           <SegmentedControl
             label="Direction"
             value={layer.direction}
-            onChange={(direction) => set({ direction })}
+            onChange={(direction) => set({ direction, directionSource: 'manual' })}
             options={[
               { value: 'rtl', label: 'Right to left' },
               { value: 'ltr', label: 'Left to right' },

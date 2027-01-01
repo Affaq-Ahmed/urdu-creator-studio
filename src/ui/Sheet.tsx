@@ -8,7 +8,7 @@ import { useReduceMotion } from './useReduceMotion';
 
 type Props = { visible: boolean; title: string; onClose: () => void; children: ReactNode };
 
-/** Modal bottom sheet (no library): scrim closes it, back closes it, cross-fades under reduce motion. */
+/** Modal bottom sheet (no library): scrim closes it, back closes it, cross-fades under reduce motion (and before that setting is known). */
 export function Sheet({ visible, title, onClose, children }: Props) {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
@@ -18,7 +18,7 @@ export function Sheet({ visible, title, onClose, children }: Props) {
       testID="sheet-modal"
       visible={visible}
       transparent
-      animationType={reduceMotion ? 'fade' : 'slide'}
+      animationType={reduceMotion === false ? 'slide' : 'fade'}
       onRequestClose={onClose}
       statusBarTranslucent
     >

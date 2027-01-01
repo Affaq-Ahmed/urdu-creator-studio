@@ -28,7 +28,7 @@ export const MIN_TEXT_BOX = 0.05;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export type TextPatch = Partial<Pick<TextLayer, 'text' | 'fontId' | 'fontSizeRel' | 'color' | 'align' | 'direction' | 'opacity' | 'rect'>>;
+export type TextPatch = Partial<Pick<TextLayer, 'text' | 'fontId' | 'fontSizeRel' | 'color' | 'align' | 'direction' | 'directionSource' | 'opacity' | 'rect'>>;
 export type PhotoSource = Pick<PlacedPhoto, 'source' | 'width' | 'height'>;
 
 export function textLimitReason(scene: Scene): string | null {
@@ -118,7 +118,11 @@ function editSlot(scene: Scene, slotId: string, fn: (slot: PhotoSlot) => PlacedP
 /** Re-applies the single clamp rule for this slot's pixel size. */
 function framed(scene: Scene, slot: PhotoSlot, photo: PlacedPhoto, t: PhotoTransform): PlacedPhoto {
   const slotPx = toPixels(slot.rect, OUTPUT_PRESETS[scene.preset]);
-  return { ...photo, ...clampPhoto(photo, slotPx, t) };
+  const next = clampPhoto(photo, slotPx, t);
+  const same =
+    next.fit === photo.fit && next.scale === photo.scale && next.offsetX === photo.offsetX && next.offsetY === photo.offsetY;
+  // A clamped edit that changes nothing returns the same photo, so it is no history step (A7 redo).
+  return same ? photo : { ...photo, ...next };
 }
 
 function editPhoto(scene: Scene, slotId: string, fn: (photo: PlacedPhoto, slot: PhotoSlot) => PhotoTransform): Scene {

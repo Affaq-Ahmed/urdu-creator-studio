@@ -6,7 +6,7 @@ import { sceneFromTemplate } from '@/features/templates/schema';
 import { addText, moveText, placePhoto, panPhoto, setBackground, updateText, zoomPhoto } from '../actions';
 import { HISTORY_LIMIT } from '../history';
 import { overflowingLayers } from '../overflow';
-import { createEditorStore, exportableScene } from '../store';
+import { createEditorStore, exportableScene, isDirty } from '../store';
 
 const fonts = makeTestFontProvider();
 const photo = { source: 'file:///a.jpg', width: 4000, height: 3000 };
@@ -236,4 +236,38 @@ test('discard releases every photo of the poster and starts a new draft', () => 
   expect(store.getState().photos).toEqual({});
   expect(store.getState().history.past).toHaveLength(0);
   expect(store.getState().draft).not.toBe(draft);
+});
+
+describe('unsaved changes include the open transaction (R1-B1)', () => {
+  test('a freshly loaded poster is clean', () => {
+    expect(isDirty(newStore().getState())).toBe(false);
+  });
+
+  test('text typed in an open transaction makes the poster dirty before Done', () => {
+    const store = newStore();
+    store.getState().beginGesture();
+    expect(isDirty(store.getState())).toBe(false);
+    store.getState().updateGesture((s) => updateText(s, 'title', { text: 'نیا متن' }));
+    expect(store.getState().history.past).toHaveLength(0);
+    expect(isDirty(store.getState())).toBe(true);
+  });
+
+  test('an edit queued behind the transaction makes the poster dirty', () => {
+    const store = newStore();
+    store.getState().beginGesture();
+    store.getState().applyWhenIdle((s) => setBackground(s, '#123456FF'));
+    expect(isDirty(store.getState())).toBe(true);
+  });
+});
+
+test('a clamped photo drag keeps redo history (R1-B2)', () => {
+  const store = createEditorStore();
+  store.getState().load(placePhoto(blankScene('1:1'), 'photo1', { source: 'file:///sq.jpg', width: 1080, height: 1080 }));
+  store.getState().apply((s) => setBackground(s, '#123456FF'));
+  store.getState().undo();
+  expect(store.getState().history.future).toHaveLength(1);
+  store.getState().beginGesture();
+  store.getState().updateGesture((s) => panPhoto(s, 'photo1', 0.3, 0.2));
+  store.getState().endGesture();
+  expect(store.getState().history.future).toHaveLength(1);
 });
