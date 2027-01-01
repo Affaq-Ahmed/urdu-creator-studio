@@ -40,7 +40,7 @@ scripts/agent-review.sh resolve "$RUN"             # human only, interactive ter
 - **Human gates:** physical-device and external acceptance, merging, pushing, permanent identifiers, production deployment and destructive operations.
 - Demonstration with real Codex: `docs/evidence/workflow-automation/demo/README.md`.
 - **Pilot limitation:** a complete PASS path with real Codex has not been demonstrated yet. The real runs showed the read-only smoke test, automatic invocation, BLOCKED, a targeted re-review and the stop at `needs-human`. PASS is covered only by the wrapper's mock-reviewer tests. Treat the first real PASS on a feature as part of the pilot, and check its result file by hand.
-- **Merge order:** this automation is built on the M0 branch. It needs M0's `npm run check`, the Jest setup and the M0 versions of `AGENTS.md` and `docs/WORKFLOW.md`. Merge `feature/m0-urdu-rendering-spike` (PR #1) into `main` first. Then point the workflow-automation PR at `main` and merge it. Neither merge changes the M0 device acceptance candidate `d77af20`.
+- **Merge order:** this automation is built on the M0 branch. It needs M0's `npm run check`, the Jest setup and the M0 versions of `AGENTS.md` and `docs/WORKFLOW.md`. Merge `feature/m0-urdu-rendering-spike` (PR #1) into `main` first. Then point the workflow-automation PR at `main` and merge it. Neither merge changes the M0 device acceptance candidate `d77af20`. (Done 2027-01-01: PR #1 merged, PR #2 retargeted to `main`.)
 
 ## Development environment (2026-12-30)
 | Machine / device | Used for | Not used for |
