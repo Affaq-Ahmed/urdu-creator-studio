@@ -37,6 +37,15 @@ Record the top meta line (manufacturer, model, OS) for every device.
 | D12 | Memory (Android, representative low-mid device, release build) | Record peak memory before and after D11, e.g. `adb shell dumpsys meminfo <android.package>` or the Android Studio profiler. No OOM; memory returns near baseline |
 | D13 | Save-permission behaviour, by platform/API level (record the Android API level) | **iOS:** deny the "add photos" prompt (or switch it off in Settings), then Save to gallery: the message "Allow photo access in Settings…" is shown, no crash, and the export file still exists. **Android 13+ (API 33+):** no save prompt is expected (add-only MediaStore writes need no permission); Save succeeds without granting broad photo access, and the app never asks for "all photos". **Android 10–12:** record whether a prompt appears; if one does, deny it and expect the message above. **Android ≤ 9:** deny the storage prompt and expect the message above |
 
+### M1 editor gestures (added with M1, run at M4 on each device)
+These came out of the M1 review. Gesture arbitration is native and can't be unit-tested; the web preview doesn't count.
+
+| ID | Check | Pass |
+| --- | --- | --- |
+| E1 | Android: on F-full with a photo placed and selected, drag quickly (under 500 ms) from just above the text box into it and release inside the stage | The photo pans; the selection does not change to the text |
+| E2 | Tap a text layer, then at once tap a Dock tool; double-tap a text layer | The tapped layer stays selected and the tool opens; double-tap opens text entry for that layer |
+| E3 | Start adding a photo, then double-tap a text layer before it finishes loading; type and tap Done | The typing is kept, and the photo appears afterwards as its own undo step |
+
 ## 3. Evidence
 - Put screenshots of the preview and the saved gallery images for D2–D8, plus D11/D12 numbers, in `docs/evidence/m0/<device-slug>/`. Name files `D<n>-<sample>.png`.
 - Add one row per device and check to the PROGRESS evidence log: device/OS, check IDs, result, evidence path, reviewer name for typography.

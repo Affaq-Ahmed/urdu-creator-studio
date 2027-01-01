@@ -38,6 +38,20 @@ const EDGE_STRINGS = [
   '\u0600\u0600\u0661',
   '\u0600 ',
   '가각\u1100\u1161',
+  // GB9c: Indic conjuncts (consonant, virama, optional ZWJ or marks, consonant) stay one cluster.
+  'क्ष',
+  'क्\u200Dष',
+  'क्\u200Cष',
+  'क़्ष',
+  'क्ष्म',
+  'कष',
+  'ক্ষ',
+  'ક્ષ',
+  'క్ష',
+  'ക്ഷ',
+  'ତ୍ର',
+  'श्री नमस्ते',
+  '्क',
 ];
 
 describe.each([
@@ -54,6 +68,10 @@ describe.each([
 
   test.each(EDGE_STRINGS.map((s) => [JSON.stringify(s).slice(0, 40), s]))('agrees with Intl.Segmenter: %s', (_l, s) => {
     expect(count(s)).toBe(segmenterCount(s));
+  });
+
+  test('200 ZWJ conjuncts are exactly at the limit', () => {
+    expect(count('क्\u200Dष'.repeat(MAX_TEXT_GRAPHEMES))).toBe(MAX_TEXT_GRAPHEMES);
   });
 
   test('200 Urdu letters each with ZWNJ are exactly at the limit', () => {

@@ -34,15 +34,22 @@ const LRM = '\u200E';
 const RLM = '\u200F';
 const ISOLATE_INITIATORS = new Set(['\u2066', '\u2067', '\u2068']); // LRI, RLI, FSI
 const PDI = '\u2069';
+/** Bidi class B: paragraph separators end every open isolate (BD8, X8). */
+const PARAGRAPH_SEPARATORS = new Set(['\n', '\r', '\u001C', '\u001D', '\u001E', '\u0085', '\u2029']);
 
 /**
  * Paragraph base direction from the first strong character (Unicode Bidi P2–P3): explicit marks
- * (LRM, RLM, ALM) count as strong, and text inside isolates (LRI/RLI/FSI … PDI) is skipped.
+ * (LRM, RLM, ALM) count as strong, and text inside isolates (LRI/RLI/FSI … PDI) is skipped; an
+ * isolate left open ends at the next paragraph separator.
  * Text is never reordered here; this only chooses the paragraph direction Skia lays out with.
  */
 export function baseDirection(text: string, fallback: Direction = 'rtl'): Direction {
   let isolateDepth = 0;
   for (const ch of text) {
+    if (PARAGRAPH_SEPARATORS.has(ch)) {
+      isolateDepth = 0;
+      continue;
+    }
     if (ISOLATE_INITIATORS.has(ch)) {
       isolateDepth++;
       continue;

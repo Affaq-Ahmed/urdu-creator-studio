@@ -1,6 +1,6 @@
 # M1 independent implementation review
 
-**Implementation verdict: BLOCKED. Needs a human decision.** Both reviewer invocations for run `M1-20270101T075634Z-90507-31037` are used (status `needs-human`). Five round-2 blockers are confirmed and open. No new run was started, and the run was not resolved or closed.
+**Run `M1-20270101T075634Z-90507-31037`: BLOCKED after 2 of 2 reviews (status `needs-human`).** The owner then asked to complete M1 with `/build-and-review`. The five round-2 blockers are fixed (see below). A new run can start only after a human resolves this one at a terminal.
 
 | Item | Result |
 | --- | --- |
@@ -26,20 +26,20 @@ Each finding was reproduced from the code and fixed with a failing test first. T
 | R1-B7 | No button path for text box height | `setTextBox` action and a Box height control; `ValueControl` now shows its label |
 | R1-B8 | Default text clipped in landscape | Default font size follows the canvas's shorter side |
 
-## Round 2 (candidate `cc69bd5`): 5 open blockers, all confirmed
+## Round 2 (candidate `cc69bd5`): 5 blockers, all confirmed, fixed after the run
 
-| Id | Finding | Confirmation | Likely fix (not applied) |
+| Id | Finding | Confirmation | Fix (after the run, test-first) |
 | --- | --- | --- | --- |
-| R2-B1 (high) | A pending Create import can overwrite a template chosen meanwhile | `create.tsx` template rows have no `busy` guard and the import checks only `mounted` | Request token invalidated when any other creation path starts or the sheet closes; check token and draft before loading or navigating; disable template rows while busy |
-| R2-B2 | A successful import is silently dropped when text entry is open | `apply` is a no-op during a transaction, but `addPhoto` and `select` still run | Place the photo when the transaction ends (or refuse with a message); register and select only if placement succeeded |
-| R2-B3 | Discard leaves photos in memory and in the cache until the next poster | Discard only navigates (my round-1 ruling deferred cleanup to the next load) | Release the draft's photos in the Discard action itself, not in an unmount effect |
-| R2-B4 | An unclosed isolate hides the direction of the next paragraph | `baseDirection('\u2067 2026\nHappy Birthday علی!')` returns `rtl`, expected `ltr` | Reset isolate depth at paragraph separators (LF, CR, U+2029, U+0085, U+001C–U+001E); tests for each |
-| R2-B5 | Grapheme fallback lacks GB9c (Indic conjuncts) | Fallback counts 400 against Intl's 200 for `'क्\u200Dष'.repeat(200)`, and 2 against 1 for `'क्ष'` | Add GB9c from Indic_Conjunct_Break data, or confirm Hermes `Intl.Segmenter` and keep the fallback as a guard only |
+| R2-B1 (high) | A pending Create import can overwrite a template chosen meanwhile | `create.tsx` template rows have no `busy` guard and the import checks only `mounted` | Request token invalidated by any other creation path or by closing the sheet (route tests with queued navigation) |
+| R2-B2 | A successful import is silently dropped when text entry is open | `apply` is a no-op during a transaction, but `addPhoto` and `select` still run | `applyWhenIdle`: placed as its own undo step when the transaction ends; dropped if another poster loads |
+| R2-B3 | Discard leaves photos in memory and in the cache until the next poster | Discard only navigates (my round-1 ruling deferred cleanup to the next load) | `discard()` on the navigator's `removed` event (real removals only; StrictMode replay never discards) |
+| R2-B4 | An unclosed isolate hides the direction of the next paragraph | `baseDirection('\u2067 2026\nHappy Birthday علی!')` returns `rtl`, expected `ltr` | Isolates end at bidi class B separators; tests for each |
+| R2-B5 | Grapheme fallback lacks GB9c (Indic conjuncts) | Fallback counts 400 against Intl's 200 for `'क्\u200Dष'.repeat(200)`, and 2 against 1 for `'क्ष'` | GB9c from Indic_Conjunct_Break 15.1 data; conjunct cases compared with Intl.Segmenter |
 
 ## Missing evidence (reported by the reviewer)
 
-- A1, A3, A8: labelled web-preview screenshots. The walkthrough was done in Chrome (web preview, not device evidence): every preset blank, rounded and circle fixtures, selection, drag, undo, colour panel, text entry with live Nastaliq and one undo step, export sheet, Size panel. The screenshots were not saved as files.
+- A1, A3, A8: now in `docs/evidence/m1/web-preview/` (labelled "Web preview, not device"; reproducible with `scripts/m1-web-evidence.mjs`).
 - A13: dependency versions and results recorded in PROGRESS (done with this handoff).
 - A14: no passing independent review.
 - Hermes `Intl.Segmenter` availability on SDK 58 is unverified (decides whether the grapheme fallback is a production path).
-- Device: D1–D13 and AC10 deferred to M4. Proposed M4 addition: on Android, a short drag (under 500 ms) from one layer into another pans only and does not change the selection (R1-B4).
+- Device: D1–D13 and AC10 deferred to M4. M1 gesture checks E1–E3 (short-drag arbitration, quick tap sequences, import during text entry) added to `docs/features/M0-device-checklist.md`.

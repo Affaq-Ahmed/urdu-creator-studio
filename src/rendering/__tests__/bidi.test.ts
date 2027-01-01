@@ -32,6 +32,16 @@ describe('first strong character with explicit marks and isolates (Unicode Bidi 
     expect(baseDirection(text, 'rtl')).toBe(expected);
   });
 
+  test.each([
+    ['LF', '\n'],
+    ['CR', '\r'],
+    ['paragraph separator', '\u2029'],
+    ['next line', '\u0085'],
+    ['information separator', '\u001C'],
+  ])('an unclosed isolate ends at a paragraph boundary (%s)', (_label, sep) => {
+    expect(baseDirection(`\u2067 2026${sep}Happy Birthday علی!`, 'rtl')).toBe('ltr');
+  });
+
   test('an unclosed isolate falls back to the given direction', () => {
     expect(baseDirection('\u2067پاکستان', 'ltr')).toBe('ltr');
   });

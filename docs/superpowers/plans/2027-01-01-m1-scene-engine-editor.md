@@ -52,3 +52,11 @@ Final: fixed R1-B7 no button path for text box height — setTextBox action and 
 Final: fixed R1-B8 default text clipped in landscape — default font size follows the canvas's shorter side — "three defaults fit at every preset" RED→GREEN (16:9 failed)
 Final: Ruling: ValueControl shows its label on screen (hidden from screen readers, which hear it on the slider) — three unlabeled sliders in the Size panel were ambiguous in the web preview — cost if wrong: one text line per control
 Final: fix pass suite — npm run check: 373/373, expo-doctor 20/20
+Review 2 (Codex, BLOCKED, 5 findings, run needs-human; owner then asked to complete M1 with /build-and-review; all confirmed and fixed test-first):
+Final: fixed R2-B1 a pending Create import could overwrite a template chosen meanwhile — request token invalidated by any other creation path or closing the sheet — create route tests (router queued, picker deferred) RED→GREEN
+Final: fixed R2-B2 an import finishing during text entry was dropped — store applyWhenIdle queues the edit until the transaction ends (own undo step; dropped on load) — store tests RED→GREEN
+Final: fixed R2-B3 discard kept photos — store discard(); editor discards on the navigator's `removed` event (only real removals, never StrictMode replay); supersedes the round-1 ruling that deferred cleanup to the next load — useDiscardOnRemove tests RED→GREEN (mutation-checked); `removed` seen firing on close in the web preview
+Final: fixed R2-B4 an unclosed isolate leaked into the next paragraph — isolates end at bidi class B separators — bidi tests RED→GREEN
+Final: fixed R2-B5 fallback lacked GB9c — Indic conjunct rule (InCB 15.1 linkers/consonants) — grapheme tests vs Intl.Segmenter RED→GREEN
+Final: Ruling: `beforeRemove` is not used — this Expo Router build has no such event; `removed` is its documented after-removal event — cost if wrong: discard would not run (checked in the web preview)
+Final: evidence — labelled web-preview screenshots for A1, A3, A8 in docs/evidence/m1/web-preview (scripts/m1-web-evidence.mjs); M1 gesture checks E1–E3 added to the M4 device checklist

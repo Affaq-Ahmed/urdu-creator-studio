@@ -29,6 +29,15 @@ export type EditorState = {
   addPhoto: (source: string, image: SkImage) => void;
   /** One undo step. */
   apply: (fn: (scene: Scene) => Scene) => void;
+  /**
+   * One undo step now, or, while a transaction is open, right after it ends (async results such as
+   * a photo import must not be lost to an open text entry). Dropped if another poster loads first.
+   */
+  applyWhenIdle: (fn: (scene: Scene) => Scene, selection?: Selection) => void;
+  /** Edits waiting for the open transaction to end. */
+  queued: { fn: (scene: Scene) => Scene; selection?: Selection }[];
+  /** Leaves the poster: releases all its photos and starts an empty draft. */
+  discard: () => void;
   beginGesture: () => void;
   /** `fn` receives the scene from gesture start, so handlers pass totals, not increments. */
   updateGesture: (fn: (base: Scene) => Scene) => void;
@@ -79,7 +88,7 @@ export type EditorStoreOptions = {
 };
 
 export function createEditorStore({ release = () => {} }: EditorStoreOptions = {}) {
-  return createStore<EditorState>()((set) => ({
+  return createStore<EditorState>()((set, get) => ({
     history: createHistory(blankScene('9:16')),
     gestureBase: null,
     templateId: null,
@@ -87,6 +96,7 @@ export function createEditorStore({ release = () => {} }: EditorStoreOptions = {
     selection: null,
     panel: null,
     photos: {},
+    queued: [],
     load: (scene, templateId = null, photos = {}) =>
       set((s) => {
         const history = createHistory(scene);
@@ -96,6 +106,7 @@ export function createEditorStore({ release = () => {} }: EditorStoreOptions = {
           gestureBase: null,
           templateId,
           draft: s.draft + 1,
+          queued: [],
           selection: null,
           panel: null,
           photos: prunePhotos(photos, history, null, release),
@@ -108,14 +119,35 @@ export function createEditorStore({ release = () => {} }: EditorStoreOptions = {
         const history = commit(s.history, fn(s.history.present));
         return history === s.history ? {} : keepValidSelection(s, history, release);
       }),
+    applyWhenIdle: (fn, selection) =>
+      set((s) => {
+        if (s.gestureBase) return { queued: [...s.queued, { fn, selection }] };
+        const history = commit(s.history, fn(s.history.present));
+        if (history === s.history) return {};
+        return { ...keepValidSelection(s, history, release), ...(selection ? { selection, panel: null } : {}) };
+      }),
+    discard: () => get().load(blankScene('9:16')),
     beginGesture: () => set((s) => ({ gestureBase: s.history.present })),
     updateGesture: (fn) =>
       set((s) => (s.gestureBase ? { history: { ...s.history, present: fn(s.gestureBase) } } : {})),
     endGesture: () =>
       set((s) => {
         if (!s.gestureBase) return {};
-        const history = commit(s.history, s.history.present, s.gestureBase);
-        return { history, gestureBase: null, photos: prunePhotos(s.photos, history, null, release) };
+        let history = commit(s.history, s.history.present, s.gestureBase);
+        let selection = s.selection;
+        for (const edit of s.queued) {
+          const next = commit(history, edit.fn(history.present));
+          if (next !== history && edit.selection) selection = edit.selection;
+          history = next;
+        }
+        const changed = selection !== s.selection;
+        return {
+          history,
+          gestureBase: null,
+          queued: [],
+          photos: prunePhotos(s.photos, history, null, release),
+          ...(changed ? { selection, panel: null } : {}),
+        };
       }),
     // While a transaction (gesture, slider, text entry) is open, undo/redo would discard it.
     undo: () => set((s) => (s.gestureBase ? {} : keepValidSelection(s, undo(s.history), release))),

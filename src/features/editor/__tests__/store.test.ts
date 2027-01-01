@@ -177,3 +177,63 @@ describe('photo resources follow the history', () => {
     expect(store.getState().photos).toEqual({});
   });
 });
+
+describe('edits that arrive during an open transaction (late photo import)', () => {
+  const late = { source: 'file:///late.jpg', width: 100, height: 100 };
+
+  test('are applied, as their own undo step, when the transaction ends', () => {
+    const store = newStore();
+    store.getState().beginGesture();
+    store.getState().updateGesture((s) => updateText(s, 'title', { text: 'typing' }));
+    store.getState().addPhoto(late.source, { id: 'late' } as never);
+    store.getState().applyWhenIdle((s) => placePhoto(s, 'photo1', late), { kind: 'photo', slotId: 'photo1' });
+    expect(store.getState().history.present.slots[0].photo).toBeNull();
+    expect(store.getState().photos[late.source]).toBeDefined();
+
+    store.getState().endGesture();
+    expect(store.getState().history.present.slots[0].photo?.source).toBe(late.source);
+    expect(store.getState().selection).toEqual({ kind: 'photo', slotId: 'photo1' });
+    store.getState().undo(); // the placement
+    expect(store.getState().history.present.slots[0].photo).toBeNull();
+    expect((store.getState().history.present.layers.find((l) => l.id === 'title') as any).text).toBe('typing');
+  });
+
+  test('apply at once when nothing is open', () => {
+    const store = newStore();
+    store.getState().addPhoto(late.source, { id: 'late' } as never);
+    store.getState().applyWhenIdle((s) => placePhoto(s, 'photo1', late), { kind: 'photo', slotId: 'photo1' });
+    expect(store.getState().history.present.slots[0].photo?.source).toBe(late.source);
+    expect(store.getState().selection).toEqual({ kind: 'photo', slotId: 'photo1' });
+  });
+
+  test('are dropped, and their photo released, when another poster loads first', () => {
+    const released: string[] = [];
+    const store = createEditorStore({ release: (source) => released.push(source) });
+    store.getState().load(blankScene('9:16'));
+    store.getState().beginGesture();
+    store.getState().addPhoto(late.source, { id: 'late' } as never);
+    store.getState().applyWhenIdle((s) => placePhoto(s, 'photo1', late));
+    store.getState().load(blankScene('1:1'));
+    store.getState().beginGesture();
+    store.getState().endGesture();
+    expect(store.getState().history.present.slots[0].photo).toBeNull();
+    expect(released).toEqual([late.source]);
+  });
+});
+
+test('discard releases every photo of the poster and starts a new draft', () => {
+  const released: string[] = [];
+  const store = createEditorStore({ release: (source) => released.push(source) });
+  store.getState().load(blankScene('9:16'));
+  for (const name of ['a', 'b']) {
+    const p = { source: `file:///${name}.jpg`, width: 10, height: 10 };
+    store.getState().addPhoto(p.source, { id: name } as never);
+    store.getState().apply((s) => placePhoto(s, 'photo1', p));
+  }
+  const draft = store.getState().draft;
+  store.getState().discard();
+  expect(released.sort()).toEqual(['file:///a.jpg', 'file:///b.jpg']);
+  expect(store.getState().photos).toEqual({});
+  expect(store.getState().history.past).toHaveLength(0);
+  expect(store.getState().draft).not.toBe(draft);
+});

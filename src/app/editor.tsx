@@ -1,4 +1,4 @@
-import { router, Stack, usePreventRemove } from 'expo-router';
+import { router, Stack, useNavigation, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { Stage } from '@/features/editor/components/Stage';
 import { TextEntry } from '@/features/editor/components/TextEntry';
 import { overflowingLayers } from '@/features/editor/overflow';
 import { runPhotoImport } from '@/features/editor/photoImport';
+import { useDiscardOnRemove } from '@/features/editor/useDiscardOnRemove';
 import { pickAndDecode } from '@/features/editor/photoPicker';
 import { releasePhoto } from '@/media/releasePhoto';
 import { selectionAnnouncement } from '@/features/editor/posterLabel';
@@ -84,8 +85,8 @@ export default function EditorRoute() {
         (picked) => {
           const state = editorStore.getState();
           state.addPhoto(picked.source.source, picked.image);
-          state.apply((s) => placePhoto(s, slot.id, picked.source));
-          state.select({ kind: 'photo', slotId: slot.id });
+          // Placed now, or right after an open text entry or gesture ends.
+          state.applyWhenIdle((s) => placePhoto(s, slot.id, picked.source), { kind: 'photo', slotId: slot.id });
         },
         releasePhoto,
       );
@@ -117,6 +118,9 @@ export default function EditorRoute() {
 
   // The iOS edge swipe and other removals get the same discard confirmation as ✕.
   usePreventRemove(dirty && !leaving, () => setConfirmClose(true));
+  // Leaving drops the poster (M1 has no saving), so its photos are released with it.
+  const navigation = useNavigation();
+  useDiscardOnRemove(navigation, () => editorStore.getState().discard());
   useEffect(() => {
     if (leaving) router.back();
   }, [leaving]);

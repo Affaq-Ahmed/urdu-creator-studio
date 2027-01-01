@@ -48,46 +48,57 @@ export default function CreateRoute() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  // Each creation request gets a token. Choosing another path, or closing the sheet, invalidates
+  // a pending photo import so a late result can never replace the poster the user chose instead.
+  const request = useRef(0);
+  useEffect(
+    () => () => {
+      request.current++;
+    },
+    [],
+  );
+  const isCurrent = (token: number) => request.current === token;
 
-  const open = () => router.replace('/editor');
+  const openScene = (load: () => void) => {
+    request.current++;
+    load();
+    router.replace('/editor');
+  };
+
+  const close = () => {
+    request.current++;
+    router.back();
+  };
 
   const start = async () => {
     setError(null);
     if (choice === 'blank') {
-      editorStore.getState().load(blankScene(preset));
-      open();
+      openScene(() => editorStore.getState().load(blankScene(preset)));
       return;
     }
     if (busy) return;
+    const token = ++request.current;
     setBusy(true);
     try {
       await runPhotoImport(
         pickAndDecode,
-        () => mounted.current, // the sheet was dismissed: drop the photo, open nothing
+        () => isCurrent(token),
         (picked) => {
           let scene = placePhoto(blankScene(preset), BLANK_SLOT_ID, picked.source);
           scene = addText(scene, newTextLayer('text-1', 0, '#FFFFFFFF', preset));
-          editorStore.getState().load(scene, null, { [picked.source.source]: picked.image });
-          open();
+          openScene(() => editorStore.getState().load(scene, null, { [picked.source.source]: picked.image }));
         },
         releasePhoto,
       );
     } catch (e) {
-      if (mounted.current) setError(e instanceof UserFacingError ? e.message : 'The photo picker could not be opened.');
+      if (isCurrent(token)) setError(e instanceof UserFacingError ? e.message : 'The photo picker could not be opened.');
     } finally {
-      if (mounted.current) setBusy(false);
+      if (isCurrent(token)) setBusy(false);
     }
   };
 
   return (
-    <Sheet visible title="New poster" onClose={() => router.back()}>
+    <Sheet visible title="New poster" onClose={close}>
       <ScrollView contentContainerStyle={styles.body}>
         <View accessibilityRole="radiogroup" accessibilityLabel="Poster type" style={styles.choices}>
           <ChoiceCard icon="file-outline" label="Blank poster" detail="Start from paper" selected={choice === 'blank'} onPress={() => setChoice('blank')} />
@@ -116,10 +127,7 @@ export default function CreateRoute() {
             key={template.id}
             accessibilityRole="button"
             accessibilityLabel={`${template.name}, ${PRESET_NAMES[template.aspectRatio]} template`}
-            onPress={() => {
-              editorStore.getState().load(sceneFromTemplate(template), template.id);
-              open();
-            }}
+            onPress={() => openScene(() => editorStore.getState().load(sceneFromTemplate(template), template.id))}
             style={({ pressed }) => [styles.template, { borderColor: t.border, opacity: pressed ? 0.7 : 1 }]}
           >
             <Text style={[TYPE.body, styles.templateName, { color: t.text }]}>{template.name}</Text>
