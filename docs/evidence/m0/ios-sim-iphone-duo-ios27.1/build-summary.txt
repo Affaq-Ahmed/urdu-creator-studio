@@ -1,0 +1,25 @@
+== build-ios-release.log
+› Build Succeeded
+› 0 error(s), and 7 warning(s)
+› Installing on M0 Render Lab
+exit 0
+== build-ios-release-2.log
+› Build Succeeded
+› 0 error(s), and 3 warning(s)
+› Installing on M0 Render Lab
+== build-ios-release-3.log
+› Build Succeeded
+› 0 error(s), and 3 warning(s)
+› Installing on M0 Render Lab
+== build-ios-release-4.log
+› Build Succeeded
+› 0 error(s), and 3 warning(s)
+› Installing on M0 Render Lab
+== build-ios-release-5.log
+› Build Succeeded
+› 0 error(s), and 3 warning(s)
+› Installing on M0 Render Lab
+== warnings (first build)
+⚠️  (ios/build/generated/ios/ReactCodegen/expo-media-library/expo-media-library.h:19:13)
+⚠️  (ios/build/generated/ios/ReactCodegen/expo-media-library/expo-media-library.h:20:13)
+⚠️  Script has ambiguous dependencies causing it to run on every build.

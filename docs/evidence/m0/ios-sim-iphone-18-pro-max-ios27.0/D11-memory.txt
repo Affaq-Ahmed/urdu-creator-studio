@@ -1,0 +1,14 @@
+pid 66063 launch RSS: 367 MB
+D11-photo-load | ready: True | status: Photo 10000x1800 → composed at 6666x1200 | error:  | lastExport:
+after photo: 431 MB
+D11-stress-r1 | ready: True | status: 10 exports OK. avg 54 ms, max 138 ms. Last: JPEG 1080x1920, 148 KB, 11 m
+after stress round 1: 425 MB
+D11-stress-r2 | ready: True | status: 10 exports OK. avg 52 ms, max 122 ms. Last: JPEG 1080x1920, 148 KB, 10 m
+after stress round 2: 419 MB
+D11-stress-r3 | ready: True | status: 10 exports OK. avg 52 ms, max 118 ms. Last: JPEG 1080x1920, 148 KB, 11 m
+after stress round 3: 416 MB
+D11-stress-r4 | ready: True | status: 10 exports OK. avg 51 ms, max 105 ms. Last: JPEG 1080x1920, 148 KB, 11 m
+after stress round 4: 397 MB
+D11-stress-r5 | ready: True | status: 10 exports OK. avg 52 ms, max 119 ms. Last: JPEG 1080x1920, 148 KB, 10 m
+after stress round 5: 406 MB
+pid at end 66063

@@ -1,0 +1,9 @@
+== build-ios-release.log (prebuild --clean, Release, M0 iPhone 18 Pro Max)
+› Build Succeeded
+› 0 error(s), and 7 warning(s)
+› Installing on M0 iPhone 18 Pro Max
+exit 0
+== warnings
+⚠️  (ios/build/generated/ios/ReactCodegen/expo-media-library/expo-media-library.h:19:13)
+⚠️  (ios/build/generated/ios/ReactCodegen/expo-media-library/expo-media-library.h:20:13)
+⚠️  Script has ambiguous dependencies causing it to run on every build.

@@ -1,0 +1,5 @@
+name	M0 iPhone 18 Pro Max
+model	iPhone 18 Pro Max
+runtime	iOS 27.0
+udid	8B767ECE-219A-40E0-BE9E-31243C260787
+bundle	local.m0.urducreatorstudio

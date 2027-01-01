@@ -1,0 +1,19 @@
+# Fresh exports (run at 2f31604) vs committed ../ios-sim-iphone-18-pro-max-ios27.0/exports
+D11-stress.jpg identical
+D2-sample0-nastaliq.png identical
+D2-sample1-nastaliq.png identical
+D2-sample2-nastaliq.png identical
+D2-sample3-nastaliq.png identical
+D2-sample4-nastaliq.png identical
+D2-sample5-nastaliq.png identical
+D2-sample6-nastaliq.png identical
+D3-sample5-notosans.png identical
+D3-sample6-notosans.png identical
+D4-poetry-left.png identical
+D4-poetry-right.png identical
+D5-custom-multiline.png identical
+D5-overflow.png identical
+D6-landscape.jpg identical
+D6-panorama.png identical
+D6-portrait.png identical
+D7-portrait-jpeg.jpg identical

@@ -1,0 +1,4 @@
+name	M0 iPhone 18 Pro Max
+model	iPhone 18 Pro Max
+runtime	iOS 27.0
+bundle	local.m0.urducreatorstudio

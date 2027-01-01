@@ -1,0 +1,3 @@
+portrait.jpg original == fixture copy
+landscape.jpg original == fixture copy
+panorama.jpg original == fixture copy

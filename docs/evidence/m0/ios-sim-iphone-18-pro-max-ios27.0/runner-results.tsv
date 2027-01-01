@@ -1,0 +1,20 @@
+step	status	error	direction	overflows	photo	export
+D0-reset	10 exports OK. avg 50 ms, max 94 ms. Last: JPEG 1080x1920, 148 KB, 11 ms		rtl	False	x	
+D2-sample0-nastaliq	Exported PNG 1080x1920, 65 KB, 71 ms		rtl	False	x	D2-sample0-nastaliq.png
+D2-sample1-nastaliq	Exported PNG 1080x1920, 35 KB, 62 ms		rtl	False	x	D2-sample1-nastaliq.png
+D2-sample2-nastaliq	Exported PNG 1080x1920, 29 KB, 69 ms		rtl	False	x	D2-sample2-nastaliq.png
+D2-sample3-nastaliq	Exported PNG 1080x1920, 24 KB, 62 ms		rtl	False	x	D2-sample3-nastaliq.png
+D2-sample4-nastaliq	Exported PNG 1080x1920, 32 KB, 60 ms		rtl	False	x	D2-sample4-nastaliq.png
+D2-sample5-nastaliq	Exported PNG 1080x1920, 29 KB, 58 ms		ltr	False	x	D2-sample5-nastaliq.png
+D2-sample6-nastaliq	Exported PNG 1080x1920, 29 KB, 62 ms		ltr	False	x	D2-sample6-nastaliq.png
+D3-sample5-notosans	Exported PNG 1080x1920, 26 KB, 63 ms		ltr	False	x	D3-sample5-notosans.png
+D3-sample6-notosans	Exported PNG 1080x1920, 27 KB, 60 ms		ltr	False	x	D3-sample6-notosans.png
+D4-poetry-right	Exported PNG 1080x1920, 63 KB, 57 ms		rtl	False	x	D4-poetry-right.png
+D4-poetry-left	Exported PNG 1080x1920, 63 KB, 71 ms		rtl	False	x	D4-poetry-left.png
+D5-custom-multiline	Exported PNG 1080x1920, 58 KB, 64 ms		rtl	False	x	D5-custom-multiline.png
+D5-overflow	Exported PNG 1080x1920, 193 KB, 64 ms		rtl	True	x	D5-overflow.png
+D6-portrait	Exported PNG 1080x1920, 340 KB, 79 ms		rtl	False	1920x2560	D6-portrait.png
+D7-portrait-jpeg	Exported JPEG 1080x1920, 142 KB, 29 ms		rtl	False	1920x2560	D7-portrait-jpeg.jpg
+D6-landscape	Exported JPEG 1080x1920, 109 KB, 18 ms		rtl	False	2560x1920	D6-landscape.jpg
+D6-panorama	Exported PNG 1080x1920, 414 KB, 95 ms		rtl	False	6666x1200	D6-panorama.png
+D11-stress	10 exports OK. avg 52 ms, max 120 ms. Last: JPEG 1080x1920, 148 KB, 11 ms		rtl	False	6666x1200	D11-stress.jpg
