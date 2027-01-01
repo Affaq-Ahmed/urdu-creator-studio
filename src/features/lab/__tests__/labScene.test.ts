@@ -13,7 +13,7 @@ const [, G2, , G4, G5, G6] = GOLDEN_STRINGS;
 
 /** Lays out `text` exactly as the lab screen does by default (centre aligned, auto direction). */
 function labParagraph(text: string, fontId: FontId): SkParagraph {
-  const scene = buildLabScene({ text, fontId, align: 'center', direction: 'auto', hasPhoto: false });
+  const scene = buildLabScene({ text, fontId, align: 'center', direction: 'auto', photo: null });
   return layoutTextLayer(textLayers(scene)[0], OUTPUT_PRESETS[scene.preset], fonts).paragraph;
 }
 
@@ -56,7 +56,7 @@ describe.each(FONTS)('lab sample direction with %s primary', (fontId) => {
 });
 
 test('an explicit direction overrides auto detection', () => {
-  const scene = buildLabScene({ text: G6, fontId: 'noto-sans', align: 'center', direction: 'rtl', hasPhoto: true });
+  const scene = buildLabScene({ text: G6, fontId: 'noto-sans', align: 'center', direction: 'rtl', photo: { source: 'file:///p.jpg', width: 40, height: 30 } });
   expect(textLayers(scene)[0].direction).toBe('rtl');
-  expect(scene.slots[0].photo).toEqual({ fit: 'cover', scale: 1, offsetX: 0, offsetY: 0 });
+  expect(scene.slots[0].photo).toEqual({ source: 'file:///p.jpg', width: 40, height: 30, fit: 'cover', scale: 1, offsetX: 0, offsetY: 0 });
 });

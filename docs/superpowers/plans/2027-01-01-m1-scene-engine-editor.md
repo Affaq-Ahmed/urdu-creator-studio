@@ -25,3 +25,6 @@ Spec: `docs/features/M1-scene-engine-editor.md` (A1–A14). Run `M1-20270101T075
 Task 1: complete (renderer: layered scene, masks, photo framing; lab migrated; jest realm shim for gradients) — jest 126/126
 Task 2: complete (zod template schema, four fixtures with generated original art, registry, blank scene; A2/A4/A5/A9/A10/A11 tests) — jest 196/196
 Task 2: Ruling: PhotoSlot carries defaultFit from the template — editor places photos without re-reading the template — cost if wrong: one extra field in the scene
+Task 3: Ruling: slot photo stores source URI and pixel size (PlacedPhoto); SceneResources.photos keyed by source — undo/redo of Replace restores the right image and clamps need no decoded image; matches brief "scene stores the source image plus a transform" — cost if wrong: small refactor of resources
+Task 3: Ruling: switching Cover/Contain resets framing to fitted — predictable, one clamp rule — cost if wrong: user re-pans after a fit switch
+Task 3: complete (actions, history cap 50, gesture transactions, hit test with locked layers, overflow selector, snap, stage fit; A1/A3/A5/A6/A7/A8/A9 tests) — jest 253/253

@@ -34,7 +34,7 @@ function imagesFor(id: string): Record<string, SkImage> {
 }
 
 function withPhoto(scene: Scene): Scene {
-  return { ...scene, slots: scene.slots.map((s) => ({ ...s, photo: { fit: s.defaultFit, ...FITTED } })) };
+  return { ...scene, slots: scene.slots.map((s) => ({ ...s, photo: { source: 'photo1', width: 1600, height: 1600, fit: s.defaultFit, ...FITTED } })) };
 }
 
 function render(scene: Scene, res: SceneResources): Uint8Array {

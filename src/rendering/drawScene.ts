@@ -18,8 +18,8 @@ export type SceneResources = {
   fonts: SkTypefaceFontProvider;
   /** Bundled decorative artwork, keyed by ImageLayer.asset. */
   images: Record<string, SkImage>;
-  /** The user's photo per slot id (null or absent: the slot is empty). */
-  photos: Record<string, SkImage | null>;
+  /** Decoded user photos, keyed by PlacedPhoto.source. */
+  photos: Record<string, SkImage>;
 };
 
 /** Centred crop of `src` with the aspect ratio of `dst` (cover fit, never stretched). */
@@ -38,14 +38,14 @@ export function toPixels(rect: NormRect, size: Size): PixelRect {
 
 const imageSize = (image: SkImage): Size => ({ width: image.width(), height: image.height() });
 
-/** Resources the scene needs that are not loaded yet (asset keys and slot ids). Export waits for none. */
+/** Resources the scene needs that are not loaded yet (asset keys and photo sources). */
 export function missingResources(scene: Scene, res: Pick<SceneResources, 'images' | 'photos'>): string[] {
   const missing: string[] = [];
   for (const layer of scene.layers) {
     if (layer.type === 'image' && !res.images[layer.asset]) missing.push(layer.asset);
     if (layer.type === 'photo') {
       const slot = scene.slots.find((s) => s.id === layer.slotId);
-      if (slot?.photo && !res.photos[slot.id]) missing.push(slot.id);
+      if (slot?.photo && !res.photos[slot.photo.source]) missing.push(slot.photo.source);
     }
   }
   return missing;
@@ -93,7 +93,7 @@ function drawLayer(canvas: SkCanvas, scene: Scene, layer: Exclude<Layer, { type:
     }
     case 'photo': {
       const slot = scene.slots.find((s) => s.id === layer.slotId);
-      const image = slot ? res.photos[slot.id] : null;
+      const image = slot?.photo ? res.photos[slot.photo.source] : undefined;
       if (!slot?.photo || !image) return;
       const slotRect = toPixels(slot.rect, size);
       const src = imageSize(image);

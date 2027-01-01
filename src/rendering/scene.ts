@@ -64,14 +64,20 @@ export type Layer = TextLayer | SolidLayer | GradientLayer | ImageLayer | PhotoL
  */
 export type PhotoTransform = { fit: 'cover' | 'contain'; scale: number; offsetX: number; offsetY: number };
 
-/** A replaceable photo placeholder. The photo's pixels come from SceneResources.photos[id]. */
+/**
+ * A photo placed in a slot: its source (a local file URI, the key of SceneResources.photos), its
+ * pixel size (so framing can be clamped without the decoded image) and its framing.
+ */
+export type PlacedPhoto = PhotoTransform & { source: string; width: number; height: number };
+
+/** A replaceable photo placeholder. */
 export type PhotoSlot = {
   id: string;
   rect: NormRect;
   mask: Mask;
   /** Fit a newly placed photo starts with. */
   defaultFit: PhotoTransform['fit'];
-  photo: PhotoTransform | null;
+  photo: PlacedPhoto | null;
 };
 
 export type Scene = {

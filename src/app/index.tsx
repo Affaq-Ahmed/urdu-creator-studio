@@ -32,7 +32,7 @@ import {
 import { labAvailable } from '@/features/lab/labAccess';
 import { labCommandIo, labFixtureDirUri } from '@/features/lab/labCommand';
 import type { LabAction } from '@/features/lab/labLink';
-import { buildLabScene, LAB_SLOT_ID, type LabDirection } from '@/features/lab/labScene';
+import { buildLabScene, type LabDirection } from '@/features/lab/labScene';
 import { importPhoto, loadSkImage, pickPhoto, type PickedPhoto } from '@/media/pickPhoto';
 import { recordScenePicture, type SceneResources } from '@/rendering/drawScene';
 import { inspectEncoded, renderSceneToBytes, type ExportFormat } from '@/rendering/exportImage';
@@ -93,12 +93,19 @@ function RenderLab() {
   );
 
   const scene: Scene = useMemo(
-    () => buildLabScene({ text, fontId, align, direction, hasPhoto: photo !== null }),
+    () =>
+      buildLabScene({
+        text,
+        fontId,
+        align,
+        direction,
+        photo: photo ? { source: photo.info.uri, width: photo.image.width(), height: photo.image.height() } : null,
+      }),
     [text, fontId, align, direction, photo],
   );
 
   const resources: SceneResources | null = useMemo(
-    () => (fonts ? { fonts, images: {}, photos: { [LAB_SLOT_ID]: photo?.image ?? null } } : null),
+    () => (fonts ? { fonts, images: {}, photos: photo ? { [photo.info.uri]: photo.image } : {} } : null),
     [fonts, photo],
   );
   const picture = useMemo(() => (resources ? recordScenePicture(scene, resources) : null), [scene, resources]);

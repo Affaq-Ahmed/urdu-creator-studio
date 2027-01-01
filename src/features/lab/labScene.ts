@@ -12,7 +12,8 @@ export type LabSceneInput = {
   fontId: FontId;
   align: TextLayer['align'];
   direction: LabDirection;
-  hasPhoto: boolean;
+  /** The imported photo (file URI and pixel size), or null. */
+  photo: { source: string; width: number; height: number } | null;
 };
 
 /** The single-layer 9:16 scene the M0 lab renders and exports. */
@@ -26,7 +27,7 @@ export function buildLabScene(input: LabSceneInput): Scene {
         rect: FULL_CANVAS,
         mask: { shape: 'rect' },
         defaultFit: 'cover',
-        photo: input.hasPhoto ? { fit: 'cover', ...FITTED } : null,
+        photo: input.photo ? { ...input.photo, fit: 'cover', ...FITTED } : null,
       },
     ],
     layers: [
