@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siyahi aur Kaghaz: visual direction board</title>
+<style>
+/* Fonts: the app's own bundled OFL files. `fonts/` is used when the board is published on its own; the second URL works from the repository. */
+@font-face{font-family:"UISans";src:url("fonts/NotoSans-Variable.ttf") format("truetype"),url("../../../assets/fonts/noto-sans/NotoSans-Variable.ttf") format("truetype");font-weight:100 900;font-display:block}
+@font-face{font-family:"Nastaliq";src:url("fonts/NotoNastaliqUrdu-Variable.ttf") format("truetype"),url("../../../assets/fonts/noto-nastaliq-urdu/NotoNastaliqUrdu-Variable.ttf") format("truetype");font-weight:400 700;font-display:block}
+
+/* Design tokens (docs/DESIGN_SYSTEM.md §3) */
+.t-light{--bg:#F6F1E7;--surface:#FFFCF6;--sunken:#ECE5D6;--text:#1D1B18;--text2:#5A5247;--text3:#6F665A;--border:#DDD4C3;--borderStrong:#8A8070;--accent:#F2A60C;--accentPress:#D99400;--onAccent:#1D1B18;--accentText:#8A5800;--danger:#B3261E;--warning:#9C4A00;--success:#2D6E49;--inverse:#1D1B18;--onInverse:#FFFCF6;--shadow:0 4px 16px rgba(29,27,24,.18);color-scheme:light}
+.t-dark,.t-stage{--bg:#131210;--surface:#1C1A17;--sunken:#27241F;--text:#F4EFE5;--text2:#BDB4A6;--text3:#948B7E;--border:#36322C;--borderStrong:#7D7568;--accent:#F5B12E;--accentPress:#E09F1C;--onAccent:#1D1B18;--accentText:#F5B12E;--danger:#FF8A80;--warning:#FF9E5E;--success:#7BCB9A;--inverse:#F4EFE5;--onInverse:#1D1B18;--shadow:none;color-scheme:dark}
+.t-stage{--bg:#0E0D0B}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#F6F1E7}
+body{font-family:"UISans",system-ui,sans-serif;color:#1D1B18;background:#F6F1E7;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+[lang="ur"]{font-family:"Nastaliq",serif;letter-spacing:0;font-weight:400}
+svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.i.s20{width:20px;height:20px}
+
+/* ---------- Board page ---------- */
+.page{max-width:1240px;margin:0 auto;padding:56px 40px 96px}
+.mast{display:grid;grid-template-columns:1fr auto;gap:24px 48px;align-items:end;padding-bottom:40px;border-bottom:1px solid #DDD4C3}
+.mast .kicker{font-size:13px;font-weight:600;letter-spacing:.06em;color:#8A5800;text-transform:uppercase}
+.mast h1{font-size:44px;line-height:1.1;font-weight:700;letter-spacing:-.01em;margin-top:10px}
+.mast .lede{font-size:17px;line-height:1.55;color:#5A5247;max-width:60ch;margin-top:14px}
+.mast .ur{font-size:64px;line-height:2;color:#1D1B18;text-align:right}
+.mast .status{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.pill{font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid #8A8070;color:#1D1B18}
+.pill.hi{background:#F2A60C;border-color:#F2A60C}
+section.b{padding:56px 0 8px}
+.b-h{display:flex;align-items:baseline;gap:16px;margin-bottom:8px}
+.b-h h2{font-size:26px;font-weight:700;letter-spacing:-.005em}
+.b-p{color:#5A5247;font-size:15px;line-height:1.55;max-width:72ch;margin-bottom:28px}
+
+/* palette */
+.pal{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.pal .col{border-radius:16px;padding:20px;border:1px solid #DDD4C3}
+.pal .col.t-dark,.pal .col.t-stage{border-color:#36322C;background:var(--bg);color:var(--text)}
+.pal .col.t-light{background:var(--bg)}
+.pal h3{font-size:15px;font-weight:700;margin-bottom:2px}
+.pal .sub{font-size:13px;color:var(--text2);margin-bottom:16px}
+.sw{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--border)}
+.sw i{width:40px;height:28px;border-radius:6px;display:block;box-shadow:inset 0 0 0 1px rgba(127,117,104,.35)}
+.sw b{font-size:13px;font-weight:600}
+.sw span{font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+.sw em{font-style:normal;font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+
+/* type */
+.type{display:grid;grid-template-columns:1fr 1.25fr;gap:20px}
+.tcard{background:#FFFCF6;border:1px solid #DDD4C3;border-radius:16px;padding:24px}
+.tcard h3{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5A5247;margin-bottom:12px}
+.trow{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid #ECE5D6}
+.trow code{font:600 12px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:#6F665A}
+.trow small{display:block;font:500 11px/1.3 ui-monospace,Menlo,monospace;color:#6F665A;margin-top:2px}
+.urspec{display:grid;gap:4px}
+.urspec .u{font-size:34px;line-height:2.1;text-align:right;color:#1D1B18}
+.urspec .u.l{font-size:26px}
+.urspec .meta{display:flex;justify-content:space-between;font-size:12px;color:#6F665A;border-bottom:1px solid #ECE5D6;padding-bottom:10px}
+.urspec .poem{font-size:24px;line-height:2.2;text-align:center;white-space:pre-line;color:#1D1B18;padding:8px 0 4px}
+.latspec{display:flex;gap:24px;flex-wrap:wrap;align-items:baseline;padding-top:14px}
+.latspec span{font-size:20px}
+.rules{margin-top:14px;display:grid;gap:6px;font-size:13px;color:#5A5247;line-height:1.5}
+.rules li{list-style:none;padding-left:18px;position:relative}
+.rules li::before{content:"";position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:2px;background:#F2A60C}
+
+/* screens layout */
+.phones{display:grid;grid-template-columns:repeat(3,360px);justify-content:space-between;gap:40px 20px}
+figure.ph{display:grid;gap:14px;justify-items:start}
+figure.ph figcaption{font-size:14px;font-weight:600;color:#1D1B18}
+figure.ph figcaption span{display:block;font-weight:400;font-size:13px;color:#5A5247;margin-top:2px;max-width:340px;line-height:1.45}
+
+/* ---------- Phone & app chrome ---------- */
+.phone{width:360px;height:760px;border-radius:40px;padding:8px;background:#0A0A09;box-shadow:0 24px 48px -24px rgba(29,27,24,.45)}
+.scr{position:relative;width:100%;height:100%;border-radius:32px;overflow:hidden;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+.sbar{height:32px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px 0 26px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.sbar .dots{display:flex;gap:5px;align-items:center}
+.sbar .dots i{display:block;background:currentColor;border-radius:2px}
+.body{flex:1;overflow:hidden;padding:0 16px}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--border);padding:6px 4px 18px}
+.tab{display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--text2);min-height:48px;align-content:center}
+.tab.on{color:var(--text)}
+.tab.on::after{content:"";width:20px;height:3px;border-radius:2px;background:var(--text);margin-top:2px}
+.tab .plate{width:40px;height:28px;border-radius:10px;background:var(--accent);color:var(--onAccent);display:grid;place-items:center}
+.ib{width:48px;height:48px;display:grid;place-items:center;border-radius:10px;color:var(--text)}
+
+.btn{height:48px;padding:0 20px;border-radius:10px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.primary{background:var(--accent);color:var(--onAccent)}
+.btn.secondary{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--borderStrong)}
+.btn.quiet{color:var(--accentText);padding:0 8px;height:40px}
+.btn.wide{width:100%}
+.badge{font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--sunken);color:var(--text2);white-space:nowrap}
+.badge.warn{background:transparent;color:var(--warning);box-shadow:inset 0 0 0 1px var(--warning);display:inline-flex;gap:4px;align-items:center}
+.chip{height:36px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap;background:var(--surface);box-shadow:inset 0 0 0 1px var(--borderStrong);color:var(--text)}
+.chip.on{background:var(--inverse);color:var(--onInverse);box-shadow:none}
+.chips{display:flex;gap:8px}
+.chips.wrap{flex-wrap:wrap}
+.chips.row{overflow:hidden;margin:0 -16px;padding:0 16px}
+.h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.005em;padding:8px 0 4px}
+.cap{font-size:12px;line-height:16px;font-weight:500;color:var(--text3)}
+.sec-h{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}
+.sec-h h4{font-size:17px;font-weight:600}
+.sec-h a{font-size:14px;font-weight:600;color:var(--accentText)}
+
+/* home */
+.home-top{display:flex;justify-content:space-between;align-items:center;margin:0 -12px 0 0}
+.home-top .brand{font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.01em}
+.masthead{text-align:right;margin:-6px 0 14px}
+.masthead .ur{font-size:30px;line-height:62px;color:var(--text)}
+.masthead p.en{font-size:15px;color:var(--text2);margin-top:-6px}
+.studio{background:var(--surface);border-radius:16px;padding:18px;display:grid;grid-template-columns:1fr 104px;gap:8px;box-shadow:inset 0 0 0 1px var(--border)}
+.studio h3{font-size:20px;line-height:26px;font-weight:700}
+.studio p{font-size:14px;line-height:20px;color:var(--text2);margin:4px 0 14px}
+.fan{position:relative}
+.fan .poster{position:absolute;width:62px;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.fan .poster:nth-child(1){right:34px;top:14px;transform:rotate(-8deg)}
+.fan .poster:nth-child(2){right:2px;top:4px;transform:rotate(6deg)}
+.vrow{margin-top:10px;display:flex;align-items:center;gap:12px;padding:12px 8px 12px 14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--border);min-height:56px}
+.vrow .vt{flex:1;font-size:15px;font-weight:600}
+.t-dark .studio,.t-dark .vrow{background:var(--sunken)}
+.t-dark .vrow .badge{background:var(--bg)}
+.vrow .vt small{display:block;font-size:12px;font-weight:500;color:var(--text3)}
+.vrow svg{color:var(--text2)}
+.shelf{display:flex;gap:10px;align-items:flex-end;margin:0 -16px;padding:0 16px;overflow:hidden}
+.shelf .poster{height:150px;border-radius:10px;flex:none}
+
+/* templates / projects grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;margin-top:14px}
+.tc .well{aspect-ratio:4/5;border-radius:16px;background:var(--sunken);display:grid;place-items:center;padding:12px;position:relative}
+.tc .well .poster{max-width:100%;max-height:100%;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.16)}
+.tc .meta{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-top:8px}
+.tc .nm{font-size:14px;line-height:20px;font-weight:600}
+.tc .more{width:32px;height:32px;margin:-6px -8px 0 0;display:grid;place-items:center;color:var(--text2)}
+.tc .well .badge.warn{position:absolute;left:8px;bottom:8px;background:var(--surface)}
+
+/* editor */
+.topbar{height:56px;flex:none;display:flex;align-items:center;padding:0 8px 0 4px;gap:0}
+.topbar .sp{flex:1}
+.topbar .saved{font-size:12px;font-weight:600;color:var(--text2);display:inline-flex;align-items:center;gap:4px;margin-right:8px}
+.topbar .saved svg{color:var(--success)}
+.topbar .ib[aria-disabled="true"]{color:var(--text3);opacity:.6}
+.stage{flex:1;display:grid;place-items:center;padding:16px;position:relative;min-height:0}
+.stage .poster{height:100%;max-height:100%;border-radius:2px}
+.dock{flex:none;display:flex;justify-content:center;gap:8px;background:var(--surface);border-top:1px solid var(--border);padding:6px 8px 18px}
+.tool{min-width:64px;min-height:56px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--text2);border-radius:10px;position:relative}
+.tool.on{color:var(--text)}
+.tool.on::after{content:"";position:absolute;bottom:2px;width:18px;height:3px;border-radius:2px;background:var(--text)}
+.tool.del{color:var(--danger)}
+.ctx{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 18px;background:var(--surface);border-top:1px solid var(--border)}
+.ctx .sep{width:1px;height:32px;background:var(--border)}
+.ctx .tool{min-width:52px}
+.ctx .sep{margin:0 6px}
+.panel{flex:none;background:var(--sunken);padding:12px 16px 14px}
+.panel .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.panel .ph b{font-size:14px;font-weight:600}
+.vc{display:grid;grid-template-columns:48px 1fr 48px 44px;align-items:center;gap:4px}
+.vc .step{width:48px;height:48px;border-radius:10px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--borderStrong)}
+.vc .track{height:4px;border-radius:2px;background:var(--borderStrong);position:relative;margin:0 10px}
+.vc .track i{position:absolute;left:0;top:0;bottom:0;width:58%;background:var(--text);border-radius:2px}
+.vc .track b{position:absolute;left:58%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--text);box-shadow:0 0 0 4px var(--sunken)}
+.vc output{font-size:15px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.sel{position:absolute;outline:1.5px solid var(--accent);box-shadow:0 0 0 3px rgba(29,27,24,.85) inset,0 0 0 1.5px rgba(29,27,24,.85);border-radius:2px;pointer-events:none}
+.sel .hd{position:absolute;right:-8px;bottom:-8px;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #1D1B18}
+.editable{position:absolute;border:1px dashed rgba(244,239,229,.5);border-radius:2px;pointer-events:none}
+.guide{position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--accent);opacity:.9}
+.slot{position:absolute;inset:8% 8% 44% 8%;border:1.5px dashed rgba(244,239,229,.75);border-radius:4px;display:grid;place-items:center}
+.slot .btn{height:40px;font-size:13px;padding:0 14px;background:rgba(14,13,11,.72);color:#F4EFE5;box-shadow:inset 0 0 0 1px rgba(244,239,229,.6)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:24px 24px 0 0;padding:8px 16px 22px;box-shadow:0 -1px 0 var(--border)}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--borderStrong);margin:0 auto 14px}
+.sheet h3{font-size:22px;line-height:28px;font-weight:700}
+.ex-row{display:flex;gap:14px;align-items:center;margin:16px 0 18px}
+.ex-row .poster{width:54px;border-radius:4px;flex:none}
+.ex-row b{display:block;font-size:17px;font-weight:600}
+.ex-row span{font-size:14px;color:var(--text2);font-variant-numeric:tabular-nums}
+.lbl{font-size:14px;font-weight:600;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:12px;background:var(--sunken);gap:4px;margin-bottom:20px}
+.seg div{min-height:52px;border-radius:9px;display:grid;align-content:center;justify-items:center;font-size:14px;font-weight:500;color:var(--text2)}
+.seg div small{font-size:12px;font-weight:500;color:var(--text3)}
+.seg div.on{background:var(--surface);color:var(--text);font-weight:700;box-shadow:inset 0 0 0 1px var(--borderStrong)}
+.sheet .btns{display:grid;gap:10px}
+
+/* ---------- Posters (template content, not chrome) ---------- */
+.poster{container-type:inline-size;position:relative;overflow:hidden;text-align:center;flex:none;isolation:isolate}
+.poster .pi{position:absolute;inset:0;display:grid;place-items:center;align-content:center}
+.poster .pt{position:relative;z-index:1;padding:0 8cqi;white-space:pre-line}
+.poster .pt[lang="ur"]{line-height:2.05}
+.poster .sub{display:block;font-family:"UISans",sans-serif;font-size:3.4cqi;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-top:3cqi}
+.poster .orb{position:absolute;border-radius:50%}
+.poster .frame{position:absolute;inset:5cqi;border:.8cqi solid currentColor;opacity:.55;border-radius:1cqi}
+.poster .frame::after{content:"";position:absolute;inset:1.6cqi;border:.35cqi solid currentColor;border-radius:.6cqi}
+
+/* notes */
+.notes{margin-top:56px;padding-top:24px;border-top:1px solid #DDD4C3;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;font-size:13px;line-height:1.55;color:#5A5247}
+.notes b{display:block;color:#1D1B18;font-size:14px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-home-f" viewBox="0 0 24 24"><path fill="currentColor" d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="8.5" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5.5" rx="1.5"/><rect x="3.5" y="15" width="7" height="5.5" rx="1.5"/><rect x="13.5" y="12" width="7" height="8.5" rx="1.5"/></symbol>
+    <symbol id="i-grid-f" viewBox="0 0 24 24"><g fill="currentColor"><rect x="3.5" y="3.5" width="7" height="8.5" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5.5" rx="1.5"/><rect x="3.5" y="15" width="7" height="5.5" rx="1.5"/><rect x="13.5" y="12" width="7" height="8.5" rx="1.5"/></g></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5v9.5A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
+    <symbol id="i-folder-f" viewBox="0 0 24 24"><path fill="currentColor" d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5v9.5A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4.5 3.5"/></symbol>
+    <symbol id="i-image-plus" viewBox="0 0 24 24"><path d="M13 4.5H5.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V12"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4.5 3.5"/><path d="M18.5 3v6M15.5 6h6"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V4.5h14V7M12 4.5v15M9 19.5h6"/></symbol>
+    <symbol id="i-bg" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.8 13.5 13.5 3.8M8 20.2 20.2 8M14.5 20.2l5.7-5.7"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-font" viewBox="0 0 24 24"><path d="m3.5 19 5-14h1l5 14M5.5 14h7"/><path d="M20.5 11.5v7.5M20.5 14.5a2.5 2.5 0 1 0 0 2.5"/></symbol>
+    <symbol id="i-size" viewBox="0 0 24 24"><path d="M3.5 7V5h10v2M8.5 5v14M6.5 19h4"/><path d="M14 12v-1.5h7V12M17.5 10.5V19M16 19h3"/></symbol>
+    <symbol id="i-color" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.5-.7 1.5-1.5 0-.9-.7-1.3-.7-2.1 0-.9.7-1.6 1.6-1.6H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7.2 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.5" cy="7.3" r="1"/><circle cx="15" cy="7.8" r="1"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14.5V3.5M8 7.5l4-4 4 4M5 12.5v6.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6.5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19.5h14"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="m15.5 10.5 5.5-3v9l-5.5-3z"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+  </defs>
+</svg>
+
+<main class="page">
+  <header class="mast">
+    <div>
+      <p class="kicker">Urdu Creator Studio · Visual direction</p>
+      <h1>Siyahi aur Kaghaz: ink and paper</h1>
+      <p class="lede">The poster is the artwork; the app is the calligrapher's desk around it. Warm paper and black ink, one marigold accent, real Nastaliq as the only flourish, and a darkroom editor where poster colour is judged against a constant neutral.</p>
+    </div>
+    <p class="ur" lang="ur" dir="rtl">سیاہی اور کاغذ</p>
+    <div class="status">
+      <span class="pill hi">For approval · 2027-01-01</span>
+      <span class="pill">Static board, not app code</span>
+      <span class="pill">Tokens: docs/DESIGN_SYSTEM.md</span>
+      <span class="pill">Screens: docs/SCREEN_SPECS.md</span>
+    </div>
+  </header>
+
+  <section class="b" aria-labelledby="s1">
+    <div class="b-h"><h2 id="s1">Colour</h2></div>
+    <p class="b-p">Three surfaces, one accent. Poster content never uses these tokens. Numbers are WCAG 2.2 contrast ratios against the column's background, computed from the hex values.</p>
+    <div class="pal" id="palette"></div>
+  </section>
+
+  <section class="b" aria-labelledby="s2">
+    <div class="b-h"><h2 id="s2">Typography</h2></div>
+    <p class="b-p">The two bundled OFL families render the same on Android and iOS. Latin chrome uses Noto Sans. Urdu uses Noto Nastaliq Urdu with about 2.1× line height, no letter-spacing and no synthetic bold. Samples are the PRD's golden strings.</p>
+    <div class="type">
+      <div class="tcard">
+        <h3>Noto Sans: interface scale</h3>
+        <div class="trow"><code>display<small>28/34 · 700</small></code><span style="font:700 28px/34px UISans">Projects</span></div>
+        <div class="trow"><code>title<small>22/28 · 700</small></code><span style="font:700 22px/28px UISans">Export</span></div>
+        <div class="trow"><code>headline<small>17/24 · 600</small></code><span style="font:600 17px/24px UISans">Photo Studio</span></div>
+        <div class="trow"><code>body<small>16/24 · 400</small></code><span style="font:400 16px/24px UISans">Posters in Urdu, Roman Urdu and English.</span></div>
+        <div class="trow"><code>label<small>14/20 · 600</small></code><span style="font:600 14px/20px UISans">Create poster · Save to Photos</span></div>
+        <div class="trow"><code>caption<small>12/16 · 500</small></code><span style="font:500 12px/16px UISans;color:#6F665A">Edited 5 min ago · 1080 × 1920 px</span></div>
+        <div class="latspec"><span style="font-weight:400">Meri zindagi, meri khushi.</span><span style="font-weight:600;color:#5A5247">Roman Urdu is Latin, LTR</span></div>
+        <ul class="rules">
+          <li>Chrome language is English; layout stays LTR (no forced RTL).</li>
+          <li>Text scales with the system; tool and tab labels cap at 1.6× and wrap.</li>
+          <li>Minimum size 12; state is never shown by colour alone.</li>
+        </ul>
+      </div>
+      <div class="tcard">
+        <h3>Noto Nastaliq Urdu: display and content</h3>
+        <div class="urspec">
+          <p class="u" lang="ur" dir="rtl">محبت زندگی کا خوبصورت احساس ہے</p>
+          <div class="meta"><span>urDisplay 34 / 72</span><span>golden string 1</span></div>
+          <p class="u l" lang="ur" dir="rtl">آج 2026 کا آخری ہفتہ ہے</p>
+          <div class="meta"><span>Numerals inside RTL text, logical order</span><span>golden string 4</span></div>
+          <p class="u l" dir="auto"><span lang="en" style="font-family:UISans;font-size:22px">Happy Birthday </span><span lang="ur">علی!</span></p>
+          <div class="meta"><span>Mixed Latin and Urdu</span><span>golden string 5</span></div>
+          <p class="poem" lang="ur" dir="rtl">چاندنی رات میں پھولوں کی مہک ہے،
+دل کی دھڑکن میں تری یاد کی چمک ہے۔</p>
+          <div class="meta"><span>Multiline poetry, centred · ڑ ں ے ھ</span><span>renderer sample</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="b" aria-labelledby="s3">
+    <div class="b-h"><h2 id="s3">App screens · light (Kaghaz)</h2></div>
+    <p class="b-p">The app follows the system theme. Home puts Photo Studio first and Video Studio second and clearly marked (PRD §3). Thumbnails keep their real ratios inside a fixed well; nothing is cropped.</p>
+    <div class="phones" id="row-light"></div>
+  </section>
+
+  <section class="b" aria-labelledby="s4">
+    <div class="b-h"><h2 id="s4">Editor · always dark (the darkroom)</h2></div>
+    <p class="b-p">Controls never cover the poster: when a panel opens, the stage shrinks and the poster re-fits. Every tool is labelled, a selection shows at most five tools plus Delete, and every gesture has a button alternative.</p>
+    <div class="phones" id="row-editor"></div>
+  </section>
+
+  <section class="b" aria-labelledby="s5">
+    <div class="b-h"><h2 id="s5">App screens · dark (Siyahi)</h2></div>
+    <p class="b-p">The same components with dark tokens. Marigold stays the one accent; surfaces step up in tone instead of using shadows.</p>
+    <div class="phones" id="row-dark"></div>
+  </section>
+
+  <footer class="notes">
+    <div><b>What this board is</b>A static mock of the proposed direction for approval. It is not application code; production screens are built in M1–M3 from the tokens and specs.</div>
+    <div><b>Placeholders</b>Icons are drawn for this board; the app uses MaterialCommunityIcons outline. Posters are illustrative template content (solid and gradient compositions), not the licensed launch catalog.</div>
+    <div><b>Not device evidence</b>The browser shapes Nastaliq with its own engine. Typography acceptance remains the M4 device checklist with a fluent Urdu reader.</div>
+  </footer>
+</main>
+
+<script>
+const ic = (id, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/* ---- Posters: illustrative template content ---- */
+const RATIO = { '9:16': 9 / 16, '4:5': 4 / 5, '1:1': 1, '16:9': 16 / 9 };
+const PRESET = { '9:16': 'Story', '1:1': 'Square', '4:5': 'Portrait', '16:9': 'Landscape' };
+const P = {
+  midnight: { name: 'Midnight Poetry', ratio: '9:16', bg: 'linear-gradient(180deg,#24305A 0%,#0D1226 70%)', fg: '#F4EFE5', ur: 'چاندنی رات میں پھولوں کی مہک ہے،\nدل کی دھڑکن میں تری یاد کی چمک ہے۔', fs: 6.2, orb: ['#F4EFE5', 14, '18%', '50%'], pos: 'end' },
+  dil: { name: 'Dil ki Baat', ratio: '4:5', bg: '#EFE3CB', fg: '#2A2118', ur: 'یہ دل بھی کیا چیز ہے!', fs: 10, sub: 'Shayari' },
+  eid: { name: 'Eid Lantern', ratio: '1:1', bg: '#0F4C3A', fg: '#E9C46A', ur: 'عید مبارک', fs: 17, frame: true },
+  bday: { name: 'Birthday Bloom', ratio: '9:16', bg: '#C8475B', fg: '#FFF4E8', mixed: true, fs: 9, orb: ['#E8697B', 70, '30%', '50%'] },
+  watan: { name: 'Watan', ratio: '16:9', bg: 'linear-gradient(90deg,#F4EFE5 0 24%,#0B4A34 24%)', fg: '#FFFFFF', ur: 'پاکستان زندہ باد', fs: 7.5, shift: '12%' },
+  khushi: { name: 'Khushi', ratio: '4:5', bg: '#1F5F63', fg: '#F1FAEE', latin: 'Meri zindagi,\nmeri khushi.', fs: 9 },
+  hafta: { name: 'Akhri Hafta', ratio: '1:1', bg: '#22201D', fg: '#F5B12E', ur: 'آج 2026 کا\nآخری ہفتہ ہے', fs: 10, sub: 'Sale · آج ہی آئیں' },
+  mohabbat: { name: 'Mohabbat', ratio: '9:16', bg: 'linear-gradient(180deg,#6B2444,#3A1226)', fg: '#FBE3EC', ur: 'محبت زندگی کا\nخوبصورت احساس ہے', fs: 9.5, frame: true },
+};
+function poster(key, style = '') {
+  const p = P[key];
+  const r = RATIO[p.ratio];
+  let text;
+  if (p.ur) text = `<p class="pt" lang="ur" dir="rtl" style="font-size:${p.fs}cqi">${esc(p.ur)}${p.sub ? `<span class="sub" lang="en">${esc(p.sub)}</span>` : ''}</p>`;
+  else if (p.mixed) text = `<p class="pt" dir="auto" style="font-size:${p.fs}cqi;line-height:1.5"><span style="font-family:UISans;font-weight:700">Happy Birthday</span><br><span lang="ur" style="font-size:1.5em;line-height:1.9">علی!</span></p>`;
+  else text = `<p class="pt" style="font:700 ${p.fs}cqi/1.2 UISans;letter-spacing:-.01em">${esc(p.latin)}</p>`;
+  const orb = p.orb ? `<i class="orb" style="background:${p.orb[0]};width:${p.orb[1]}cqi;height:${p.orb[1]}cqi;top:${p.orb[2]};left:${p.orb[3]};transform:translate(-50%,-50%);opacity:${p.orb[1] > 40 ? .55 : .9}"></i>` : '';
+  const frame = p.frame ? '<i class="frame"></i>' : '';
+  const align = p.pos === 'end' ? 'align-content:end;padding-bottom:22cqi;' : '';
+  const shift = p.shift ? `padding-left:${p.shift};` : '';
+  return `<div class="poster" role="img" aria-label="${p.name} poster, ${p.ratio}" style="aspect-ratio:${r};background:${p.bg};color:${p.fg};${style}">${orb}${frame}<div class="pi" style="${align}${shift}">${text}</div></div>`;
+}
+/* Contain a poster inside a 4:5 well: fill height when taller than the well, else width. */
+function contained(key) {
+  return poster(key, RATIO[P[key].ratio] <= 0.8 ? 'height:100%' : 'width:100%');
+}
+
+/* ---- Shared chrome ---- */
+const sbar = () => `<div class="sbar" aria-hidden="true"><span>9:41</span><span class="dots"><i style="width:3px;height:6px"></i><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:20px;height:10px;border-radius:3px;margin-left:4px"></i></span></div>`;
+function tabbar(active) {
+  const t = (id, label, key) => `<div class="tab ${active === key ? 'on' : ''}" role="tab" aria-selected="${active === key}">${ic(active === key ? id + '-f' : id)}${label}</div>`;
+  return `<nav class="tabbar" role="tablist" aria-label="Main">${t('home', 'Home', 'home')}${t('grid', 'Templates', 'templates')}<div class="tab" role="tab" aria-selected="false"><span class="plate">${ic('plus')}</span>Create</div>${t('folder', 'Projects', 'projects')}</nav>`;
+}
+function frame(theme, inner) { return `<div class="phone"><div class="scr ${theme}">${sbar()}${inner}</div></div>`; }
+function fig(title, note, html) { return `<figure class="ph">${html}<figcaption>${title}<span>${note}</span></figcaption></figure>`; }
+
+/* ---- Screens ---- */
+function home(theme) {
+  return frame(theme, `<div class="body">
+    <div class="home-top"><span class="brand">Urdu Creator Studio</span><button class="ib" aria-label="Settings">${ic('gear')}</button></div>
+    <div class="masthead"><p class="ur" lang="ur" dir="rtl">آج کیا بنائیں؟</p><p class="en">What will you make today?</p></div>
+    <section class="studio">
+      <div><h3>Photo Studio</h3><p>Posters in Urdu, Roman Urdu and English</p><button class="btn primary">${ic('plus', 's20')}Create poster</button></div>
+      <div class="fan" aria-hidden="true">${poster('dil')}${poster('midnight')}</div>
+    </section>
+    <div class="vrow">${ic('video')}<span class="vt">Video Studio<small>Urdu text on short videos</small></span><span class="badge">Coming soon</span>${ic('chev', 's20')}</div>
+    <div class="sec-h"><h4>Featured</h4><a>See all</a></div>
+    <div class="shelf">${poster('mohabbat')}${poster('eid')}${poster('khushi')}${poster('watan')}</div>
+    <div class="sec-h"><h4>Categories</h4></div>
+    <div class="chips wrap"><span class="chip">Poetry</span><span class="chip">Quotes</span><span class="chip">Islamic &amp; Festive</span><span class="chip">Greetings</span></div>
+  </div>${tabbar('home')}`);
+}
+function templates(theme) {
+  const card = (k) => `<div class="tc"><div class="well">${contained(k)}</div><div class="meta"><span class="nm">${P[k].name}</span><span class="badge">${PRESET[P[k].ratio]}</span></div></div>`;
+  return frame(theme, `<div class="body">
+    <h1 class="h1">Templates</h1>
+    <div class="chips row" style="margin-top:10px"><span class="chip on">All</span><span class="chip">Poetry</span><span class="chip">Quotes</span><span class="chip">Islamic &amp; Festive</span></div>
+    <div class="grid">${card('midnight')}${card('eid')}${card('dil')}${card('watan')}</div>
+  </div>${tabbar('templates')}`);
+}
+function projects(theme) {
+  const card = (k, name, when, warn) => `<div class="tc"><div class="well">${contained(k)}${warn ? `<span class="badge warn">${ic('warn', 's20')}Photo missing</span>` : ''}</div><div class="meta"><span><span class="nm" style="display:block">${name}</span><span class="cap">${when}</span></span><button class="more" aria-label="More actions for ${name}">${ic('more', 's20')}</button></div></div>`;
+  return frame(theme, `<div class="body">
+    <h1 class="h1">Projects</h1><p class="cap" style="font-size:13px">Saved on this phone</p>
+    <div class="grid">${card('bday', 'Birthday Bloom', 'Edited 5 min ago')}${card('hafta', 'Akhri Hafta', 'Edited yesterday')}${card('khushi', 'Khushi', 'Edited 3 days ago', true)}${card('mohabbat', 'Mohabbat', 'Edited 12 Dec')}</div>
+  </div>${tabbar('projects')}`);
+}
+function topbar(undoOn) {
+  return `<div class="topbar"><button class="ib" aria-label="Close editor">${ic('close')}</button><button class="ib" aria-label="Undo" ${undoOn ? '' : 'aria-disabled="true"'}>${ic('undo')}</button><button class="ib" aria-label="Redo" aria-disabled="true">${ic('redo')}</button><span class="sp"></span><span class="saved">${ic('check', 's20')}Saved</span><button class="btn primary" style="height:40px;padding:0 16px">Export</button></div>`;
+}
+function editorDock() {
+  return frame('t-stage', `${topbar(false)}
+    <div class="stage"><div style="position:relative;height:100%;aspect-ratio:9/16">${poster('midnight', 'height:100%')}<i class="editable" aria-hidden="true" style="left:4%;right:4%;top:73%;height:16%"></i><div class="slot"><button class="btn">${ic('image-plus', 's20')}Add photo</button></div></div></div>
+    <div class="dock"><button class="tool">${ic('image')}Photo</button><button class="tool">${ic('text')}Text</button><button class="tool">${ic('bg')}Background</button></div>`);
+}
+function editorText() {
+  return frame('t-stage', `${topbar(true)}
+    <div class="stage"><div style="position:relative;height:100%;aspect-ratio:9/16">${poster('midnight', 'height:100%')}<i class="guide" aria-hidden="true"></i><div class="sel" style="left:4%;right:4%;top:73%;height:16%"><i class="hd"></i></div></div></div>
+    <div class="panel"><div class="ph"><b>Text size</b><button class="btn quiet">Done</button></div>
+      <div class="vc" role="group" aria-label="Text size"><button class="step" aria-label="Smaller">${ic('minus', 's20')}</button><div class="track" role="slider" aria-valuenow="48"><i></i><b></b></div><button class="step" aria-label="Larger">${ic('plus', 's20')}</button><output>48</output></div></div>
+    <div class="ctx"><button class="tool">${ic('edit')}Edit</button><button class="tool">${ic('font')}Font</button><button class="tool on">${ic('size')}Size</button><button class="tool">${ic('color')}Color</button><button class="tool">${ic('tune')}Adjust</button><span class="sep"></span><button class="tool del" aria-label="Delete text layer">${ic('trash')}Delete</button></div>`);
+}
+function exportSheet() {
+  return frame('t-stage', `${topbar(true)}
+    <div class="stage"><div style="height:100%;aspect-ratio:9/16">${poster('bday', 'height:100%')}</div></div>
+    <div class="dock"><button class="tool">${ic('image')}Photo</button><button class="tool">${ic('text')}Text</button><button class="tool">${ic('bg')}Background</button></div>
+    <div class="scrim"></div>
+    <div class="sheet" role="dialog" aria-label="Export"><div class="grab"></div><h3>Export</h3>
+      <div class="ex-row">${poster('bday')}<div><b>Story</b><span>1080 × 1920 px · 9:16</span></div></div>
+      <p class="lbl">Format</p>
+      <div class="seg" role="radiogroup"><div class="on" role="radio" aria-checked="true">JPEG<small>Smaller file</small></div><div role="radio" aria-checked="false">PNG<small>Best quality</small></div></div>
+      <div class="btns"><button class="btn primary wide">${ic('share', 's20')}Share</button><button class="btn secondary wide">${ic('save', 's20')}Save to Photos</button></div>
+    </div>`);
+}
+
+document.getElementById('row-light').innerHTML =
+  fig('Home', 'Bilingual masthead, Photo Studio first, Video Studio marked Coming soon, featured shelf in true ratios.', home('t-light')) +
+  fig('Templates', 'Category chips; each thumbnail sits contained in a 4:5 well, badged with its size name (Story, Square…).', templates('t-light')) +
+  fig('Projects (M2)', 'Drafts with relative time. A missing original photo is flagged, never silently dropped.', projects('t-light'));
+document.getElementById('row-editor').innerHTML =
+  fig('Editor · nothing selected', 'Editable text shows a faint dashed outline (editor-only); Text opens a layer list to edit or add. Empty photo slot invites a photo. "Saved" arrives with M2.', editorDock()) +
+  fig('Editor · text selected, size', 'Selection outline reads on light and dark photos; centre guide while dragging; stepper beside the slider.', editorText()) +
+  fig('Export sheet', 'Size is fixed by the poster. JPEG by default; Share is primary. The draft is untouched.', exportSheet());
+document.getElementById('row-dark').innerHTML =
+  fig('Home · dark', '', home('t-dark')) +
+  fig('Templates · dark', '', templates('t-dark')) +
+  fig('Projects · dark', '', projects('t-dark'));
+
+/* ---- Palette with computed contrast ---- */
+function lum(h) { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return ((x + 0.05) / (y + 0.05)).toFixed(1); };
+const cols = [
+  ['t-light', 'Kaghaz · light', 'App screens, light system theme', '#F6F1E7', [['bg', '#F6F1E7'], ['surface', '#FFFCF6'], ['surfaceSunken', '#ECE5D6'], ['text', '#1D1B18', 1], ['textSecondary', '#5A5247', 1], ['textTertiary', '#6F665A', 1], ['borderStrong', '#8A8070', 1], ['accent', '#F2A60C', 'ink'], ['accentText', '#8A5800', 1], ['danger', '#B3261E', 1], ['success', '#2D6E49', 1]]],
+  ['t-dark', 'Siyahi · dark', 'App screens, dark system theme', '#131210', [['bg', '#131210'], ['surface', '#1C1A17'], ['surfaceRaised', '#27241F'], ['text', '#F4EFE5', 1], ['textSecondary', '#BDB4A6', 1], ['textTertiary', '#948B7E', 1], ['borderStrong', '#7D7568', 1], ['accent', '#F5B12E', 'ink'], ['accentText', '#F5B12E', 1], ['danger', '#FF8A80', 1], ['success', '#7BCB9A', 1]]],
+  ['t-stage', 'Stage · editor', 'Always dark, whatever the system theme', '#0E0D0B', [['stage', '#0E0D0B'], ['bar / panel', '#1C1A17'], ['raised panel', '#27241F'], ['text', '#F4EFE5', 1], ['textSecondary', '#BDB4A6', 1], ['accent · selection', '#F5B12E', 1], ['selection under-stroke', '#1D1B18'], ['danger', '#FF8A80', 1], ['warning', '#FF9E5E', 1]]],
+];
+document.getElementById('palette').innerHTML = cols.map(([cls, h, sub, bg, rows]) => `<div class="col ${cls}"><h3>${h}</h3><p class="sub">${sub}</p>${rows.map(([n, hex, c]) => `<div class="sw"><i style="background:${hex}"></i><span><b>${n}</b><br>${hex}</span><em>${c === 'ink' ? 'ink label ' + cr('#1D1B18', hex) + ':1' : c ? cr(hex, bg) + ':1' : ''}</em></div>`).join('')}</div>`).join('');
+</script>
+</body>
+</html>

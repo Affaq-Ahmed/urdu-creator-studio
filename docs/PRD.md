@@ -19,7 +19,7 @@ Success targets (to be measured, not guaranteed): at least 8/10 first-time teste
 | Priority | Feature | Requirement |
 |---|---|---|
 | P0 | Home and template catalog | Offline gallery, featured and category collections, thumbnails, simple category browsing |
-| P0 | Photo creation | Select template or blank canvas; import one photo or use a bundled background/color; pan/zoom and replace |
+| P0 | Photo creation | Select template or blank canvas. A template has at most one replaceable photo placeholder in V1: full background or a predefined position and size, masked as a rectangle, rounded rectangle or circle. Import one photo into it (or use a bundled background/colour); pan, zoom and crop within the placeholder; replace or remove it. Fixed decorative artwork may sit below and above the photo (amended 2027-01-01, `docs/decisions/2027-01-01-photo-placeholders-and-layered-templates.md`) |
 | P0 | Text editing | Urdu, Roman Urdu, English, mixed scripts; add/edit/remove up to 3 text layers; font, size, color, alignment, position, opacity |
 | P0 | Preview and undo | WYSIWYG composition, undo/redo for at least 10 edits, no editor controls in export |
 | P0 | Export/share | PNG/JPEG; social canvas presets; save to gallery and system share sheet |
@@ -44,7 +44,7 @@ Do not add P1 or future work to the release critical path. No video picker, vide
 
 ### Editor
 1. Choose template/blank canvas and aspect ratio. Existing templates may restrict available ratios.
-2. Use bundled background or pick a photo from the system picker. Pan/zoom, cover/contain and replace without losing text edits.
+2. Use bundled background or pick a photo from the system picker into the template's photo placeholder, which may be the full background or a predefined rectangle, rounded rectangle or circle. Pan/zoom (crop within the placeholder), cover/contain and replace without losing text edits. Decorative artwork above and below the photo stays fixed.
 3. Tap text to edit; add or remove text layers up to three. Use device keyboard or paste. Choose font, size, color, alignment, opacity and position. Predefined optional text backgrounds/shadows if already supported by renderer.
 4. Show live composition, editable selection handles, and undo/redo. Provide an unobstructed preview. Warn about overflowing text, allow repositioning/resizing. Locked decorative layers cannot accidentally move.
 5. Export through a simple sheet with selected size, PNG/JPEG and Save/Share. Keep the draft available after export.
@@ -102,9 +102,10 @@ Example normalized contract:
   "backgroundColor": "#111827FF",
   "thumbnail": "thumbnail.webp",
   "mediaSlots": [
-    {"id":"photo1","type":"image","required":false,"fit":"cover","rect":{"x":0,"y":0,"w":1,"h":1}}
+    {"id":"photo1","type":"image","required":false,"fit":"cover","rect":{"x":0,"y":0,"w":1,"h":1},"mask":{"shape":"rect"}}
   ],
   "layers": [
+    {"id":"photo","type":"photo","slotId":"photo1"},
     {"id":"shade","type":"gradient","rect":{"x":0,"y":0.45,"w":1,"h":0.55},"colors":["#00000000","#000000D9"]},
     {"id":"quote","type":"text","editable":true,"defaultText":"کچھ باتیں دل میں رہ جاتی ہیں",
      "fontId":"noto-nastaliq-urdu","direction":"rtl","align":"center",
@@ -114,7 +115,7 @@ Example normalized contract:
 }
 ```
 
-Normalized rects in [0,1], font sizes relative to canvas width, layer array determines overlay order; media slots below overlays; RGBA hex throughout. Validate unique IDs, bounds, supported layers, font IDs, aspect ratios and asset existence; generate static asset registry at build time. A draft snapshots template ID/revision and references bundled assets; retain revisions needed by older drafts. Add a new compliant template without changing editor code. Use original sample text or verified public-domain copy; no fabricated poem attributions or religious quotes. Human review of religious text and asset redistribution rights required. Thumbnails must match real rendered output. Avoid adding renderer features just to accommodate a single template.
+Normalized rects in [0,1], font sizes relative to canvas width, layer array determines drawing order; RGBA hex throughout. **Photo placeholders (amended 2027-01-01, `docs/decisions/2027-01-01-photo-placeholders-and-layered-templates.md`):** a media slot defines the placeholder's normalized rect, its mask (`rect`, `roundedRect` with a radius relative to canvas width, or `circle`, the largest circle centred in the rect), its default fit and whether it is required. The photo is drawn where a `photo` layer referencing the slot appears in `layers`, so fixed decorative layers (colour, gradient, bundled artwork such as `overlay.png`) can sit below and above it; decorative layers are locked and never take gestures. The user's pan, zoom and fit are stored in the draft per slot, in slot-relative units, and the photo is clipped to the mask in both preview and export through the single scene renderer. V1 validates at most one media slot per template; the schema keeps `mediaSlots` an array so multiple photos can be added later without a format change. Validate unique IDs, bounds, supported layers, font IDs, aspect ratios and asset existence; generate static asset registry at build time. A draft snapshots template ID/revision and references bundled assets; retain revisions needed by older drafts. Add a new compliant template without changing editor code. Use original sample text or verified public-domain copy; no fabricated poem attributions or religious quotes. Human review of religious text and asset redistribution rights required. Thumbnails must match real rendered output. Avoid adding renderer features just to accommodate a single template.
 
 ## 7. Technical architecture
 React Native + TypeScript + Expo; use a development build and pin mutually compatible dependencies after the image export smoke test. No backend/server/database service. No video dependencies in V1.0.
@@ -162,7 +163,7 @@ One coding agent owns implementation. Build vertical slices, verify and move on;
 
 ### Acceptance checklist
 - AC01 Offline launch and template browsing without login.
-- AC02 Blank canvas and template both support editing a photo and text; crop, replace, edit, move/resize and undo/redo work.
+- AC02 Blank canvas and template both support editing a photo and text; crop, replace, edit, move/resize and undo/redo work. Templates place the photo full-bleed or in a predefined rectangle, rounded rectangle or circle placeholder, with fixed decorative artwork below and above it; pan/zoom/crop stay inside the placeholder and preview matches output (amended 2027-01-01).
 - AC03 All Urdu golden strings render correctly without clipping and preview matches output.
 - AC04 PNG/JPEG output dimensions match selected preset, no editor chrome or watermark; supported ratios are not stretched.
 - AC05 Save to gallery and share via native share sheet; manually test installed target apps; do not promise direct publishing.
