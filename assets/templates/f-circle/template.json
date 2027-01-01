@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "f-circle",
+  "revision": 1,
+  "name": "Fixture: circle photo",
+  "category": "fixture",
+  "tags": ["fixture", "photo", "birthday"],
+  "kind": "image",
+  "aspectRatio": "1:1",
+  "supportedPresets": ["1:1"],
+  "backgroundColor": "#1F3B2DFF",
+  "mediaSlots": [
+    { "id": "photo1", "type": "image", "required": false, "fit": "cover", "rect": { "x": 0.25, "y": 0.12, "w": 0.5, "h": 0.5 }, "mask": { "shape": "circle" } }
+  ],
+  "layers": [
+    { "id": "backing", "type": "image", "rect": { "x": 0.2, "y": 0.07, "w": 0.6, "h": 0.6 }, "src": "backing.png" },
+    { "id": "photo", "type": "photo", "slotId": "photo1" },
+    { "id": "ring", "type": "image", "rect": { "x": 0.225, "y": 0.095, "w": 0.55, "h": 0.55 }, "src": "ring.png" },
+    {
+      "id": "wish", "type": "text", "editable": true,
+      "defaultText": "Happy Birthday علی!",
+      "fontId": "noto-sans", "direction": "ltr", "align": "center",
+      "color": "#F6F1E7FF", "fontSizeRel": 0.065, "rect": { "x": 0.06, "y": 0.72, "w": 0.88, "h": 0.14 }, "maxLines": 1
+    }
+  ]
+}

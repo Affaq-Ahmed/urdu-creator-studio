@@ -25,6 +25,7 @@ export function buildLabScene(input: LabSceneInput): Scene {
         id: LAB_SLOT_ID,
         rect: FULL_CANVAS,
         mask: { shape: 'rect' },
+        defaultFit: 'cover',
         photo: input.hasPhoto ? { fit: 'cover', ...FITTED } : null,
       },
     ],

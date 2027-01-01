@@ -25,7 +25,7 @@ function sceneWith(mask: Mask, layers: Layer[], fit: 'cover' | 'contain' = 'cove
     preset: '9:16',
     backgroundColor: '#0000FFFF',
     layers,
-    slots: [{ id: 'photo1', rect: SLOT, mask, photo: { fit, ...FITTED } }],
+    slots: [{ id: 'photo1', rect: SLOT, mask, defaultFit: fit, photo: { fit, ...FITTED } }],
   };
 }
 const photoLayer: Layer = { type: 'photo', id: 'photo', slotId: 'photo1' };
@@ -178,7 +178,7 @@ describe('equivalence', () => {
       preset: '9:16',
       backgroundColor: '#000000FF',
       layers: [photoLayer],
-      slots: [{ id: 'photo1', rect: { x: 0, y: 0, w: 1, h: 1 }, mask: { shape: 'rect' }, photo: { fit: 'cover', ...FITTED } }],
+      slots: [{ id: 'photo1', rect: { x: 0, y: 0, w: 1, h: 1 }, mask: { shape: 'rect' }, defaultFit: 'cover', photo: { fit: 'cover', ...FITTED } }],
     };
     const now = render(scene, res(photo));
 

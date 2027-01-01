@@ -65,7 +65,14 @@ export type Layer = TextLayer | SolidLayer | GradientLayer | ImageLayer | PhotoL
 export type PhotoTransform = { fit: 'cover' | 'contain'; scale: number; offsetX: number; offsetY: number };
 
 /** A replaceable photo placeholder. The photo's pixels come from SceneResources.photos[id]. */
-export type PhotoSlot = { id: string; rect: NormRect; mask: Mask; photo: PhotoTransform | null };
+export type PhotoSlot = {
+  id: string;
+  rect: NormRect;
+  mask: Mask;
+  /** Fit a newly placed photo starts with. */
+  defaultFit: PhotoTransform['fit'];
+  photo: PhotoTransform | null;
+};
 
 export type Scene = {
   preset: PresetId;

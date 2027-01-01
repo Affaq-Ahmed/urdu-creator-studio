@@ -35,7 +35,7 @@ const textDefaults = { type: 'text', opacity: 1, locked: false, editable: true }
 const scene = (photo: boolean): Scene => ({
   preset: '9:16',
   backgroundColor: '#112233FF',
-  slots: [{ id: 'photo', rect: FULL_CANVAS, mask: { shape: 'rect' }, photo: photo ? { fit: 'cover', ...FITTED } : null }],
+  slots: [{ id: 'photo', rect: FULL_CANVAS, mask: { shape: 'rect' }, defaultFit: 'cover', photo: photo ? { fit: 'cover', ...FITTED } : null }],
   layers: [
     { type: 'photo', id: 'photo', slotId: 'photo' },
     {

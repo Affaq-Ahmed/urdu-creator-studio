@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "f-text",
+  "revision": 1,
+  "name": "Fixture: text only",
+  "category": "fixture",
+  "tags": ["fixture", "text"],
+  "kind": "image",
+  "aspectRatio": "9:16",
+  "supportedPresets": ["9:16"],
+  "backgroundColor": "#1D1B18FF",
+  "mediaSlots": [],
+  "layers": [
+    { "id": "wash", "type": "gradient", "rect": { "x": 0, "y": 0, "w": 1, "h": 1 }, "colors": ["#1D1B18FF", "#4A3416FF"] },
+    { "id": "rule", "type": "solid", "rect": { "x": 0.42, "y": 0.58, "w": 0.16, "h": 0.004 }, "color": "#F2A60CFF" },
+    {
+      "id": "line", "type": "text", "editable": true,
+      "defaultText": "محبت زندگی کا خوبصورت احساس ہے",
+      "fontId": "noto-nastaliq-urdu", "direction": "rtl", "align": "center",
+      "color": "#F6F1E7FF", "fontSizeRel": 0.075, "rect": { "x": 0.08, "y": 0.3, "w": 0.84, "h": 0.26 }, "maxLines": 2
+    },
+    {
+      "id": "sign", "type": "text", "editable": true,
+      "defaultText": "آج 2026 کا آخری ہفتہ ہے",
+      "fontId": "noto-nastaliq-urdu", "direction": "rtl", "align": "center",
+      "color": "#BDB4A6FF", "fontSizeRel": 0.04, "rect": { "x": 0.08, "y": 0.62, "w": 0.84, "h": 0.1 }, "maxLines": 1
+    }
+  ]
+}

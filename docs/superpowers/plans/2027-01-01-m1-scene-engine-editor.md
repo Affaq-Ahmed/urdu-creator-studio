@@ -23,3 +23,5 @@ Spec: `docs/features/M1-scene-engine-editor.md` (A1–A14). Run `M1-20270101T075
 
 ## Ledger
 Task 1: complete (renderer: layered scene, masks, photo framing; lab migrated; jest realm shim for gradients) — jest 126/126
+Task 2: complete (zod template schema, four fixtures with generated original art, registry, blank scene; A2/A4/A5/A9/A10/A11 tests) — jest 196/196
+Task 2: Ruling: PhotoSlot carries defaultFit from the template — editor places photos without re-reading the template — cost if wrong: one extra field in the scene

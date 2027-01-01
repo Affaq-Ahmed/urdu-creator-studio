@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "f-full",
+  "revision": 1,
+  "name": "Fixture: full photo",
+  "category": "fixture",
+  "tags": ["fixture", "photo"],
+  "kind": "image",
+  "aspectRatio": "9:16",
+  "supportedPresets": ["9:16"],
+  "backgroundColor": "#1D1B18FF",
+  "mediaSlots": [
+    { "id": "photo1", "type": "image", "required": false, "fit": "cover", "rect": { "x": 0, "y": 0, "w": 1, "h": 1 }, "mask": { "shape": "rect" } }
+  ],
+  "layers": [
+    { "id": "photo", "type": "photo", "slotId": "photo1" },
+    { "id": "shade", "type": "gradient", "rect": { "x": 0, "y": 0.45, "w": 1, "h": 0.55 }, "colors": ["#00000000", "#000000D9"] },
+    {
+      "id": "poem", "type": "text", "editable": true,
+      "defaultText": "چاندنی رات میں پھولوں کی مہک ہے،\nدل کی دھڑکن میں تری یاد کی چمک ہے۔",
+      "fontId": "noto-nastaliq-urdu", "direction": "rtl", "align": "center",
+      "color": "#FFFFFFFF", "fontSizeRel": 0.05, "rect": { "x": 0.08, "y": 0.6, "w": 0.84, "h": 0.24 }, "maxLines": 3
+    },
+    {
+      "id": "roman", "type": "text", "editable": true,
+      "defaultText": "Meri zindagi, meri khushi.",
+      "fontId": "noto-sans", "direction": "ltr", "align": "center",
+      "color": "#F2A60CFF", "fontSizeRel": 0.04, "rect": { "x": 0.08, "y": 0.86, "w": 0.84, "h": 0.07 }, "maxLines": 1
+    }
+  ]
+}
