@@ -1,0 +1,24 @@
+{
+  "run_id": "workflow-demo-20261231T093955Z-90959-6421",
+  "review_number": 2,
+  "base_commit": "23432aaf7b42777a10272967bede4c345768516f",
+  "candidate_commit": "0503f01d123cb22ecb04cb9d6d47a513f2acfd02",
+  "verdict": "BLOCKED",
+  "summary": "R1-B1 is fixed. The candidate’s `npm run check` exited 0 with 98 tests passed in 12 suites. R1-B2 remains open because the evidence names the previous candidate’s gate log.",
+  "findings": [
+    {
+      "id": "R2-B1",
+      "severity": "low",
+      "blocking": true,
+      "category": "acceptance-evidence",
+      "title": "Evidence cites the previous candidate’s gate log",
+      "file": "docs/workflow-demo/evidence.md",
+      "line": 5,
+      "evidence": "The README requires the source log for the reviewed candidate. Line 5 cites `gate-1-check-094000.log` for `34bca0e`. The wrapper recorded `gate-1-check-094521.log` for `0503f01`. Both logs report the same Jest totals.",
+      "reproduction": "Run `git show 0503f01d123cb22ecb04cb9d6d47a513f2acfd02:docs/workflow-demo/evidence.md` and compare its source filename with the path in `.git/agent-review/runs/workflow-demo-20261231T093955Z-90959-6421/gates-20261231T094521Z.tsv`.",
+      "recommendation": "Update the source line to name the wrapper-recorded gate log for the candidate being reviewed."
+    }
+  ],
+  "missing_evidence": [],
+  "deferred": []
+}

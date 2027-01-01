@@ -1,0 +1,10 @@
+{
+  "quality_gates": [
+    { "name": "check", "command": "npm run check" }
+  ],
+  "review": {
+    "max_reviews": 2,
+    "timeout_seconds": 1500,
+    "requirements": ["AGENTS.md", "docs/PRD.md", "docs/ROADMAP.md", "docs/PROGRESS.md"]
+  }
+}
