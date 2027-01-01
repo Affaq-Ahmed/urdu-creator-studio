@@ -87,6 +87,7 @@ describe('fallback agrees with Intl.Segmenter beyond the hand-picked cases', () 
   test.each([
     ['emoji ZWJ sequence broken by a spacing mark', '👩\u093E\u200D👩'.repeat(200), 400],
     ['Thai sara am is a spacing mark', 'กำ'.repeat(200), 200],
+    ['Kirat Rai vowels are GCB=V outside Hangul (Unicode 16)', '\u{16D63}\u{16D67}a'.repeat(100), 200],
   ])('%s', (_label, text, expected) => {
     expect(segmenterCount(text)).toBe(expected);
     expect(countGraphemesFallback(text)).toBe(expected);
@@ -109,6 +110,7 @@ describe('fallback agrees with Intl.Segmenter beyond the hand-picked cases', () 
     ...'กำ\u0E31\u0E48ເຳ',
     ...'가각\u1100\u1161\u11A8\uD7B0\uD7CB',
     ...['👩', '👍', '🏽', '\uFE0F', '\u20E3', '\u{E0067}', '🇵', '🇰', '©', '\u{1F3FB}'],
+    ...['\u{16D63}', '\u{16D67}', '\u{16D6A}', '\u{16D43}'],
   ];
   test('5000 random strings', () => {
     const rand = mulberry32(20270101);

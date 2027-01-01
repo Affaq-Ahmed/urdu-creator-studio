@@ -13,7 +13,7 @@ const n = (s) => {
 const WOMAN = '\u{1F469}';
 const KA = '\u0915';
 const VIRAMA = '\u094D';
-const sets = { Prepend: [], Extend: [], SpacingMark: [], Control: [], Pictographic: [], Linker: [], Consonant: [], InCBExtend: [] };
+const sets = { Prepend: [], Extend: [], SpacingMark: [], Control: [], L: [], V: [], T: [], Pictographic: [], Linker: [], Consonant: [], InCBExtend: [] };
 const PICT = /\p{Extended_Pictographic}/u;
 
 for (let cp = 0; cp <= 0x10ffff; cp++) {
@@ -33,6 +33,25 @@ for (let cp = 0; cp <= 0x10ffff; cp++) {
   if (n(c + 'a') === 1) {
     sets.Prepend.push(cp); // GB9b
     continue;
+  }
+  // Hangul-style jamo (GB6–GB8), probed like the rest so scripts such as Kirat Rai (GCB=V) are found.
+  // Precomposed syllables U+AC00–U+D7A3 (LV, LVT) are computed arithmetically by the fallback.
+  if (!(cp >= 0xac00 && cp <= 0xd7a3)) {
+    const afterL = n('\u1100' + c) === 1;
+    const beforeT = n(c + '\u11A8') === 1;
+    if (afterL && !beforeT) {
+      sets.L.push(cp);
+      continue;
+    }
+    if (afterL && beforeT) {
+      if (n('\uAC00' + c) !== 1) throw new Error(`unexpected LV/LVT outside U+AC00-U+D7A3: ${cp.toString(16)}`);
+      sets.V.push(cp);
+      continue;
+    }
+    if (n('\u1161' + c) === 1) {
+      sets.T.push(cp);
+      continue;
+    }
   }
   if (n(c + '\u0301') === 2) {
     sets.Control.push(cp); // GB4: nothing joins after a control

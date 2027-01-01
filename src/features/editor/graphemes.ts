@@ -32,17 +32,17 @@ function inTable(table: readonly number[], cp: number): boolean {
   return false;
 }
 
-/** Grapheme_Cluster_Break property (UAX #29) from the generated tables; Hangul by arithmetic. */
+/** Grapheme_Cluster_Break property (UAX #29) from the generated tables; Hangul syllables by arithmetic. */
 function category(cp: number): Category {
   if (cp === 0x0d) return 'CR';
   if (cp === 0x0a) return 'LF';
   if (cp === 0x200d) return 'ZWJ';
   if (cp >= 0x1f1e6 && cp <= 0x1f1ff) return 'RI';
   if (cp >= 0xd800 && cp <= 0xdfff) return 'Control'; // a lone surrogate
-  if ((cp >= 0x1100 && cp <= 0x115f) || (cp >= 0xa960 && cp <= 0xa97c)) return 'L';
-  if ((cp >= 0x1160 && cp <= 0x11a7) || (cp >= 0xd7b0 && cp <= 0xd7c6)) return 'V';
-  if ((cp >= 0x11a8 && cp <= 0x11ff) || (cp >= 0xd7cb && cp <= 0xd7fb)) return 'T';
   if (cp >= 0xac00 && cp <= 0xd7a3) return (cp - 0xac00) % 28 === 0 ? 'LV' : 'LVT';
+  if (inTable(UCD.L, cp)) return 'L';
+  if (inTable(UCD.V, cp)) return 'V';
+  if (inTable(UCD.T, cp)) return 'T';
   if (inTable(UCD.Extend, cp)) return 'Extend';
   if (inTable(UCD.SpacingMark, cp)) return 'SpacingMark';
   if (inTable(UCD.Prepend, cp)) return 'Prepend';

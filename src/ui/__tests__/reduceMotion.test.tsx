@@ -17,15 +17,26 @@ const sheet = () => (
 test('a sheet shown before the reduce-motion setting is known does not slide (R1-B6, A12)', async () => {
   let resolve!: (value: boolean) => void;
   const spy = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise((r) => (resolve = r)));
-  const first = await render(sheet());
+  await render(sheet());
   expect(screen.getByTestId('sheet-modal').props.visible).toBe(true);
   expect(screen.getByTestId('sheet-modal').props.animationType).toBe('fade');
   await act(async () => resolve(false));
+  expect(screen.getByTestId('sheet-modal').props.animationType).toBe('slide');
+  spy.mockRestore();
+});
+
+test('reopening after the setting changed while no sheet was open does not slide (R2-B3)', async () => {
+  const spy = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  const first = await render(sheet());
+  expect(screen.getByTestId('sheet-modal').props.animationType).toBe('slide');
   await first.unmount();
 
-  // Once known to be off, the next sheet slides from its first frame.
-  spy.mockReturnValue(new Promise(() => {}));
+  // Reduce Motion is switched on in system settings; the fresh read is still pending.
+  let resolve!: (value: boolean) => void;
+  spy.mockReturnValue(new Promise((r) => (resolve = r)));
   await render(sheet());
-  expect(screen.getByTestId('sheet-modal').props.animationType).toBe('slide');
+  expect(screen.getByTestId('sheet-modal').props.animationType).toBe('fade');
+  await act(async () => resolve(true));
+  expect(screen.getByTestId('sheet-modal').props.animationType).toBe('fade');
   spy.mockRestore();
 });

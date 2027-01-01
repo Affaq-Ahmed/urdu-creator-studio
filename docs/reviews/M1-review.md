@@ -1,7 +1,7 @@
 # M1 independent implementation review
 
 **Run 1 `M1-20270101T075634Z-90507-31037`: BLOCKED after 2 of 2 reviews; resolved by the owner** ("owner approved fixing R2 findings and a new review run").
-**Run 2 `M1-20270101T165651Z-53499-14800`: open.** Review 1 on `bfc0059` BLOCKED (6 findings, all confirmed and fixed test-first, below). One review remains in this run.
+**Run 2 `M1-20270101T165651Z-53499-14800`: BLOCKED after 2 of 2 reviews (status `needs-human`).** Review 1 on `bfc0059`: 6 findings, fixed in `8ee1423`. Review 2 on `8ee1423`: the six reproductions fixed; 3 new findings (two regressions from those fixes), all confirmed and fixed test-first after the run (below). No review has passed; A14 is open. A human decides next.
 
 | Item | Result |
 | --- | --- |
@@ -45,13 +45,21 @@ Each finding was reproduced from the code and fixed with a failing test first. T
 | R1-B2 | A clamped photo drag cleared redo without changing the poster | A photo edit returned a new object even when the clamp changed nothing | A clamped edit that changes nothing returns the same photo, so it is no history step |
 | R1-B3 | Reopening text entry dropped the manual direction choice | The manual flag lived only in TextEntry state; Adjust never set one | `directionSource: 'manual'` on the layer, set by text entry and Adjust; typing keeps it |
 | R1-B4 | Leading BN/NSM/AN characters counted as strong RTL | Block ranges, not Bidi_Class; uncased LTR letters (Devanagari, Thai, CJK) were missed too | Strong L and R/AL from Unicode Bidi_Class tables (`scripts/gen-bidi-data.py`) |
-| R1-B5 | Fallback grapheme count wrong around spacing marks | Extend and SpacingMark were merged; a 5000-string property test found many more mismatches | Grapheme_Cluster_Break tables generated from ICU (`scripts/gen-grapheme-data.mjs`); property test against Intl.Segmenter |
+| R1-B5 | Fallback grapheme count wrong around spacing marks | Extend and SpacingMark were merged; a 5000-string random test found many more mismatches | Grapheme_Cluster_Break tables generated from ICU (`scripts/gen-grapheme-data.mjs`); compared with Intl.Segmenter |
 | R1-B6 | A sheet shown before the reduce-motion setting resolved slid | The hook started at `false` | Unknown counts as reduce (fade); the known value is shared, so later sheets slide from the first frame |
+
+## Run 2, review 2 (candidate `8ee1423`): 3 blockers, all confirmed, fixed after the run
+
+| Id | Finding | Confirmation | Fix |
+| --- | --- | --- | --- |
+| R2-B1 | An Arabic letter newer than the bidi table (U+10EC2) was skipped | Python's Unicode 15.1 leaves it unassigned | Unassigned code points take DerivedBidiClass's R/AL default ranges; elsewhere they stay not strong, so new emoji don't become LTR |
+| R2-B2 | Kirat Rai text at exactly 200 clusters was rejected by the fallback | GCB=V hard-coded to the Hangul ranges; U+16D63, U+16D67–U+16D6A missed | L, V, T jamo probed from ICU like the other properties; the reported case and Kirat Rai in the random test |
+| R2-B3 | Reopening a sheet after turning Reduce Motion on could slide | The shared cached value went stale while no sheet was listening | No cache: each mount fades until its own read returns |
 
 ## Missing evidence (reported by the reviewer)
 
 - A1, A3, A8: now in `docs/evidence/m1/web-preview/` (labelled "Web preview, not device"; reproducible with `scripts/m1-web-evidence.mjs`).
 - A13: dependency versions and results recorded in PROGRESS (done with this handoff).
 - A14: no passing independent review yet (run 2 has one review left).
-- Hermes `Intl.Segmenter` availability on SDK 58 is unverified. The fallback now matches Intl.Segmenter on 5000 random strings and the reported cases, so either path gives the same A6 limit; runtime confirmation stays with M4.
+- Hermes `Intl.Segmenter` availability on SDK 58 is unverified. The fallback matches Intl.Segmenter (ICU 78.3) on the reviewers' cases and on 5000 seeded random strings; that is tested agreement, not a proof of parity. Runtime confirmation stays with M4.
 - Device: D1–D13 and AC10 deferred to M4. M1 gesture checks E1–E3 (short-drag arbitration, quick tap sequences, import during text entry) added to `docs/features/M0-device-checklist.md`.

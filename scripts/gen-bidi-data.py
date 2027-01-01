@@ -2,10 +2,32 @@
 # database, for baseDirection (Unicode Bidi P2). Usage: python3 -I scripts/gen-bidi-data.py
 import unicodedata
 
+# DerivedBidiClass.txt @missing defaults (Unicode 15.1) for code points this database leaves unassigned,
+# so right-to-left letters added later (e.g. U+10EC2, Unicode 16) still count as strong RTL. Outside
+# these ranges an unassigned code point is treated as not strong (the file's default L would make
+# newer emoji and symbols strong LTR).
+RTL_DEFAULTS = [
+    (0x0590, 0x05FF, 'R'), (0x0600, 0x07BF, 'AL'), (0x07C0, 0x085F, 'R'), (0x0860, 0x08FF, 'AL'),
+    (0xFB1D, 0xFB4F, 'R'), (0xFB50, 0xFDCF, 'AL'), (0xFDF0, 0xFDFF, 'AL'), (0xFE70, 0xFEFF, 'AL'),
+    (0x10800, 0x10CFF, 'R'), (0x10D00, 0x10D3F, 'AL'), (0x10D40, 0x10EBF, 'R'), (0x10EC0, 0x10EFF, 'AL'),
+    (0x10F00, 0x10F2F, 'R'), (0x10F30, 0x10F6F, 'AL'), (0x10F70, 0x10FFF, 'R'),
+    (0x1E800, 0x1EC6F, 'R'), (0x1EC70, 0x1ECBF, 'AL'), (0x1ECC0, 0x1ECFF, 'R'), (0x1ED00, 0x1ED4F, 'AL'),
+    (0x1ED50, 0x1EDFF, 'R'), (0x1EE00, 0x1EEFF, 'AL'), (0x1EF00, 0x1EFFF, 'R'),
+]
+
+def bidi_class(cp):
+    c = unicodedata.bidirectional(chr(cp))
+    if c or unicodedata.category(chr(cp)) != 'Cn':
+        return c
+    for lo, hi, default in RTL_DEFAULTS:
+        if lo <= cp <= hi:
+            return default
+    return ''
+
 def ranges(pred):
     out = []
     for cp in range(0x110000):
-        if 0xD800 <= cp <= 0xDFFF or not pred(unicodedata.bidirectional(chr(cp))):
+        if 0xD800 <= cp <= 0xDFFF or not pred(bidi_class(cp)):
             continue
         if out and out[-1][1] == cp - 1:
             out[-1][1] = cp

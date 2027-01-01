@@ -69,3 +69,8 @@ Final: fixed R1-B5 fallback grapheme mismatches — GCB tables generated from IC
 Final: fixed R1-B6 sheet slid before the reduce-motion setting was known — unknown counts as reduce; known value shared — reduceMotion test RED→GREEN
 Final: Ruling: `directionSource` is optional and absent means auto — templates and saved scenes need no migration and render unchanged — cost if wrong: a template direction could be overridden by typing, which matches pre-M1 behaviour
 Final: Ruling: grapheme tables are generated from this machine's ICU (Unicode 17), bidi tables from Python (Unicode 15.1) — both are the reference implementations the tests compare against; regenerate when Unicode changes — cost if wrong: rare new-script characters classed by an older version
+Run 2, review 2 on 8ee1423: BLOCKED, 3 findings (run needs-human); all confirmed and fixed test-first after the run:
+Final: fixed R2-B1 Arabic letter newer than Unicode 15.1 skipped — DerivedBidiClass R/AL defaults for unassigned code points — bidi tests RED→GREEN (new-emoji guard stays green)
+Final: fixed R2-B2 Kirat Rai GCB=V missed — L/V/T jamo probed from ICU — grapheme tests RED→GREEN
+Final: fixed R2-B3 stale reduce-motion cache — each mount reads afresh, fades until known — reduceMotion tests RED→GREEN
+Final: Ruling: unassigned code points outside the RTL default ranges are not strong (DerivedBidiClass would say L) — keeps newer emoji and symbols neutral — cost if wrong: an LTR letter added after 15.1 leading a text falls through to the next strong character
