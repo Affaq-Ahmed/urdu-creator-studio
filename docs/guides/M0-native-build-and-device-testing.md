@@ -27,6 +27,8 @@ xcodebuild -version   # Mac only
 ```
 
 ## 2. Get the exact code
+**Schedule (2027-01-01):** device acceptance is deferred to M4 (`docs/decisions/2027-01-01-defer-m0-device-acceptance-to-m4.md`). At M4, test the release candidate named in PROGRESS. Before then, the owner may run these steps at any time on the M0 candidate below.
+
 **Acceptance candidate: `d77af20`** (2026-12-31; app code identical to the reviewed `bcb8e6e`, plus a web-only dev-server config fix). Later commits on the branch may change only docs. After pulling, this must print nothing: `git diff --stat d77af20 HEAD -- src assets app.json package.json package-lock.json scripts`. If it prints anything, stop and ask the owner which commit to test. Record the commit you built in every evidence row.
 ```bash
 git fetch origin

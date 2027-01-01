@@ -68,7 +68,7 @@ JPEG default (~90 quality), PNG alternative; opaque background by default. Expor
 ## 5. Urdu typography (release-critical)
 - Bundle licensed Noto Nastaliq Urdu, Noto Naskh Arabic (verify Urdu coverage), and two Latin fonts. Include license notices and font fallback. Never bundle proprietary fonts without redistribution permission.
 - Use Unicode logical order, complex shaping, bidirectional layout and RTL paragraphs. Do not reverse strings or position disconnected individual glyphs. Support mixed Urdu/English/numerals, punctuation, multiple lines, Urdu-specific characters and Nastaliq descenders without clipping. Allow direction/alignment controls.
-- Proposed renderer: Skia Paragraph plus offscreen Skia surface at export resolution. Preview and output must share scene layout, font metrics and wrapping. If the proposed text path fails the device gate, fix or replace only that path before continuing. Do not proceed with visually broken Urdu.
+- Proposed renderer: Skia Paragraph plus offscreen Skia surface at export resolution. Preview and output must share scene layout, font metrics and wrapping. If the proposed text path fails the device gate, fix or replace only that path before continuing. Do not proceed with visually broken Urdu. (Amended 2027-01-01, `docs/decisions/2027-01-01-defer-m0-device-acceptance-to-m4.md`: the physical-device gate runs at M4. A device defect found earlier is still fixed before further work on that path.)
 - Golden strings: `محبت زندگی کا خوبصورت احساس ہے`, `یہ دل بھی کیا چیز ہے!`, `پاکستان زندہ باد`, `آج 2026 کا آخری ہفتہ ہے`, `Happy Birthday علی!`, `Meri zindagi, meri khushi.` Include ڑ، ں، ے، ھ and multiline poetry, punctuation and numerals. A fluent Urdu reader verifies both preview and output on physical Android and iOS.
 
 ## 6. Template system
@@ -157,6 +157,8 @@ One coding agent owns implementation. Build vertical slices, verify and move on;
 | Total | Release candidate | Approximately 5–8 working days |
 
 **Gate 0:** Before polishing screens, import a real photo, overlay a multiline Urdu Nastaliq paragraph plus mixed-script text, export a 1080x1920 PNG and JPEG, open/share files, confirm visual joining, wrapping, alignment and output dimensions on physical Android/iOS. Validate memory use on a representative Android device. No video tests in this gate. If a platform cannot be tested, mark it unverified and do not claim readiness for that platform.
+
+**Amendment (2027-01-01, Product Owner, `docs/decisions/2027-01-01-defer-m0-device-acceptance-to-m4.md`):** the physical-device part of Gate 0 is deferred to M4. M0 is engineering-approved with device acceptance deferred; Gate 0 is not passed. The M0 device checks (D1–D13) are mandatory M4 release criteria together with AC10. Phases 1–2 (M1–M3) don't need device evidence, but must not claim device or platform readiness. No production release before physical-device acceptance passes.
 
 ### Acceptance checklist
 - AC01 Offline launch and template browsing without login.

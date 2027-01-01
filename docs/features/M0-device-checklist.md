@@ -1,5 +1,7 @@
 # M0 Gate 0 device checklist
 
+**Status (2027-01-01): not run. Deferred to M4 as mandatory release criteria** (`docs/decisions/2027-01-01-defer-m0-device-acceptance-to-m4.md`). Every row below must pass on physical devices before any production release. Until then no row counts as passed.
+
 Gate 0 passes only when every row below is recorded for each device class, with evidence files. A fluent Urdu reader performs the typography checks. Simulator, emulator and CanvasKit test results do not count.
 
 Device classes (PRD AC10): lower-mid-range Android, modern Android, physical iPhone. An untested class stays **unverified**; don't claim readiness for it.
