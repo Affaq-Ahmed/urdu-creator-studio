@@ -10,7 +10,7 @@
 @font-face{font-family:"Nastaliq";src:url("fonts/NotoNastaliqUrdu-Variable.ttf") format("truetype"),url("../../../assets/fonts/noto-nastaliq-urdu/NotoNastaliqUrdu-Variable.ttf") format("truetype");font-weight:400 700;font-display:block}
 
 /* Design tokens (docs/DESIGN_SYSTEM.md §3) */
-.t-light{--bg:#F6F1E7;--surface:#FFFCF6;--sunken:#ECE5D6;--text:#1D1B18;--text2:#5A5247;--text3:#6F665A;--border:#DDD4C3;--borderStrong:#8A8070;--accent:#F2A60C;--accentPress:#D99400;--onAccent:#1D1B18;--accentText:#8A5800;--danger:#B3261E;--warning:#9C4A00;--success:#2D6E49;--inverse:#1D1B18;--onInverse:#FFFCF6;--shadow:0 4px 16px rgba(29,27,24,.18);color-scheme:light}
+.t-light{--bg:#F6F1E7;--surface:#FFFCF6;--sunken:#ECE5D6;--text:#1D1B18;--text2:#5A5247;--text3:#6E6559;--border:#DDD4C3;--borderStrong:#8A8070;--accent:#F2A60C;--accentPress:#D99400;--onAccent:#1D1B18;--accentText:#8A5800;--danger:#B3261E;--warning:#9C4A00;--success:#2D6E49;--inverse:#1D1B18;--onInverse:#FFFCF6;--shadow:0 4px 16px rgba(29,27,24,.18);color-scheme:light}
 .t-dark,.t-stage{--bg:#131210;--surface:#1C1A17;--sunken:#27241F;--text:#F4EFE5;--text2:#BDB4A6;--text3:#948B7E;--border:#36322C;--borderStrong:#7D7568;--accent:#F5B12E;--accentPress:#E09F1C;--onAccent:#1D1B18;--accentText:#F5B12E;--danger:#FF8A80;--warning:#FF9E5E;--success:#7BCB9A;--inverse:#F4EFE5;--onInverse:#1D1B18;--shadow:none;color-scheme:dark}
 .t-stage{--bg:#0E0D0B}
 
@@ -55,12 +55,12 @@ section.b{padding:56px 0 8px}
 .tcard{background:#FFFCF6;border:1px solid #DDD4C3;border-radius:16px;padding:24px}
 .tcard h3{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5A5247;margin-bottom:12px}
 .trow{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid #ECE5D6}
-.trow code{font:600 12px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:#6F665A}
-.trow small{display:block;font:500 11px/1.3 ui-monospace,Menlo,monospace;color:#6F665A;margin-top:2px}
+.trow code{font:600 12px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:#6E6559}
+.trow small{display:block;font:500 11px/1.3 ui-monospace,Menlo,monospace;color:#6E6559;margin-top:2px}
 .urspec{display:grid;gap:4px}
 .urspec .u{font-size:34px;line-height:2.1;text-align:right;color:#1D1B18}
 .urspec .u.l{font-size:26px}
-.urspec .meta{display:flex;justify-content:space-between;font-size:12px;color:#6F665A;border-bottom:1px solid #ECE5D6;padding-bottom:10px}
+.urspec .meta{display:flex;justify-content:space-between;font-size:12px;color:#6E6559;border-bottom:1px solid #ECE5D6;padding-bottom:10px}
 .urspec .poem{font-size:24px;line-height:2.2;text-align:center;white-space:pre-line;color:#1D1B18;padding:8px 0 4px}
 .latspec{display:flex;gap:24px;flex-wrap:wrap;align-items:baseline;padding-top:14px}
 .latspec span{font-size:20px}
@@ -267,7 +267,7 @@ figure.ph figcaption span{display:block;font-weight:400;font-size:13px;color:#5A
         <div class="trow"><code>headline<small>17/24 · 600</small></code><span style="font:600 17px/24px UISans">Photo Studio</span></div>
         <div class="trow"><code>body<small>16/24 · 400</small></code><span style="font:400 16px/24px UISans">Posters in Urdu, Roman Urdu and English.</span></div>
         <div class="trow"><code>label<small>14/20 · 600</small></code><span style="font:600 14px/20px UISans">Create poster · Save to Photos</span></div>
-        <div class="trow"><code>caption<small>12/16 · 500</small></code><span style="font:500 12px/16px UISans;color:#6F665A">Edited 5 min ago · 1080 × 1920 px</span></div>
+        <div class="trow"><code>caption<small>12/16 · 500</small></code><span style="font:500 12px/16px UISans;color:#6E6559">Edited 5 min ago · 1080 × 1920 px</span></div>
         <div class="latspec"><span style="font-weight:400">Meri zindagi, meri khushi.</span><span style="font-weight:600;color:#5A5247">Roman Urdu is Latin, LTR</span></div>
         <ul class="rules">
           <li>Chrome language is English; layout stays LTR (no forced RTL).</li>
@@ -437,7 +437,7 @@ document.getElementById('row-dark').innerHTML =
 function lum(h) { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
 const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return ((x + 0.05) / (y + 0.05)).toFixed(1); };
 const cols = [
-  ['t-light', 'Kaghaz · light', 'App screens, light system theme', '#F6F1E7', [['bg', '#F6F1E7'], ['surface', '#FFFCF6'], ['surfaceSunken', '#ECE5D6'], ['text', '#1D1B18', 1], ['textSecondary', '#5A5247', 1], ['textTertiary', '#6F665A', 1], ['borderStrong', '#8A8070', 1], ['accent', '#F2A60C', 'ink'], ['accentText', '#8A5800', 1], ['danger', '#B3261E', 1], ['success', '#2D6E49', 1]]],
+  ['t-light', 'Kaghaz · light', 'App screens, light system theme', '#F6F1E7', [['bg', '#F6F1E7'], ['surface', '#FFFCF6'], ['surfaceSunken', '#ECE5D6'], ['text', '#1D1B18', 1], ['textSecondary', '#5A5247', 1], ['textTertiary', '#6E6559', 1], ['borderStrong', '#8A8070', 1], ['accent', '#F2A60C', 'ink'], ['accentText', '#8A5800', 1], ['danger', '#B3261E', 1], ['success', '#2D6E49', 1]]],
   ['t-dark', 'Siyahi · dark', 'App screens, dark system theme', '#131210', [['bg', '#131210'], ['surface', '#1C1A17'], ['surfaceRaised', '#27241F'], ['text', '#F4EFE5', 1], ['textSecondary', '#BDB4A6', 1], ['textTertiary', '#948B7E', 1], ['borderStrong', '#7D7568', 1], ['accent', '#F5B12E', 'ink'], ['accentText', '#F5B12E', 1], ['danger', '#FF8A80', 1], ['success', '#7BCB9A', 1]]],
   ['t-stage', 'Stage · editor', 'Always dark, whatever the system theme', '#0E0D0B', [['stage', '#0E0D0B'], ['bar / panel', '#1C1A17'], ['raised panel', '#27241F'], ['text', '#F4EFE5', 1], ['textSecondary', '#BDB4A6', 1], ['accent · selection', '#F5B12E', 1], ['selection under-stroke', '#1D1B18'], ['danger', '#FF8A80', 1], ['warning', '#FF9E5E', 1]]],
 ];

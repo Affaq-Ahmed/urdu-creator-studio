@@ -60,7 +60,7 @@ Tokens live in one module (`src/ui/theme.ts`, created in M1) as typed constants;
 | `surfaceSunken` / `surfaceRaised` | `#ECE5D6` | `#27241F` | Thumbnail wells (light); raised panels (dark) |
 | `text` | `#1D1B18` | `#F4EFE5` | Primary text and icons |
 | `textSecondary` | `#5A5247` | `#BDB4A6` | Supporting text |
-| `textTertiary` | `#6F665A` | `#948B7E` | Metadata only |
+| `textTertiary` | `#6E6559` | `#948B7E` | Metadata only |
 | `border` | `#DDD4C3` | `#36322C` | Decorative hairlines only |
 | `borderStrong` | `#8A8070` | `#7D7568` | Input and control boundaries |
 | `accent` | `#F2A60C` | `#F5B12E` | Only three roles: the primary action, the Create tab, canvas selection and guides |
@@ -79,13 +79,15 @@ Tokens live in one module (`src/ui/theme.ts`, created in M1) as typed constants;
 |---|---|---|
 | `text` on `bg` | 15.3 | 16.3 |
 | `textSecondary` on `bg` | 6.8 | 9.1 |
-| `textTertiary` | 5.0 on `bg`, 4.5 on sunken | 4.6 on raised |
+| `textTertiary` | 5.1 on `bg`, 4.56 on sunken | 4.6 on raised |
 | `accentText` on `bg` | 5.4 | 10.0 |
 | `danger` as text | 5.8 | 8.2 |
 | `warning` | 5.5 | 7.6 on raised |
 | `success` | 5.4 | 9.7 |
 | `borderStrong` (non-text, ≥3:1) | 3.5 | 4.1 on `bg`, 3.4 on raised |
 | `onAccent` on `accent` | 8.4 | 9.2 |
+
+Correction (M1, 2027-01-01): light `textTertiary` was `#6F665A`, which measures 4.496:1 on `surfaceSunken`, just under AA although the table rounded it to 4.5. M1 darkens it one step to `#6E6559`, the smallest change that clears 4.5:1; `src/ui/__tests__/theme.test.ts` asserts every ratio in this table.
 
 `border` is decorative (about 1.3:1) and never the only boundary of a control. State is never shown by colour alone: pair it with an icon, fill or weight change, or text.
 
