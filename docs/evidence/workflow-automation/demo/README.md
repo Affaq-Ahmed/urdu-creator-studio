@@ -15,3 +15,5 @@ This is a real end-to-end run on an isolated documentation fixture. It touched n
 **Why it stopped correctly:** criterion 2 of the fixture asks the candidate to name its own gate log. That log is created only after the candidate is committed, so no commit can satisfy the criterion as written. Rewording the criterion or accepting the gap is a human decision. The workflow escalated and did not weaken the criterion or start a new run. The run stays `needs-human` in `.git/agent-review/runs/`.
 
 Files: `state.json` (persisted run state), `review-{1,2}.prompt.md` (what Codex was asked), `review-{1,2}.result.json` (schema-validated results), `report.md` (`agent-review.sh report`). Home paths are removed.
+
+**Not demonstrated:** a real Codex PASS. The PASS path is covered by the wrapper's mock-reviewer tests only (`scripts/__tests__/agent-review.test.ts`).
