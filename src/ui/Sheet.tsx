@@ -12,17 +12,7 @@ type Props = { visible: boolean; title: string; onClose: () => void; children: R
 export function Sheet({ visible, title, onClose, children }: Props) {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
-  const wanted: 'slide' | 'fade' = reduceMotion === false ? 'slide' : 'fade';
-  // One presentation, one animation: it is fixed when the sheet opens, because changing it on an open
-  // modal makes Android dismiss and re-show the dialog. The setting applies from the next opening.
-  const [presentation, setPresentation] = useState({ visible, animation: wanted });
-  let animation = presentation.animation;
-  if (visible !== presentation.visible) {
-    animation = visible ? wanted : presentation.animation;
-    setPresentation({ visible, animation });
-  } else if (!visible) {
-    animation = wanted;
-  }
+  const animation = usePresentedAnimation(visible, reduceMotion);
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -78,3 +68,20 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, opacity: 0.6 },
 });
+
+/**
+ * The modal animation for one presentation: fixed when the sheet opens, because changing it on an
+ * open modal makes Android dismiss and re-show the dialog, and kept while it closes (iOS applies the
+ * style before dismissing). The setting applies from the next opening.
+ */
+export function usePresentedAnimation(visible: boolean, reduceMotion: boolean | null): 'slide' | 'fade' {
+  const wanted: 'slide' | 'fade' = reduceMotion === false ? 'slide' : 'fade';
+  const [presentation, setPresentation] = useState({ visible, animation: wanted });
+  if (visible !== presentation.visible) {
+    // Only opening picks up the setting; closing (iOS dismisses with the current style) keeps it.
+    const animation = visible ? wanted : presentation.animation;
+    setPresentation({ visible, animation });
+    return animation;
+  }
+  return presentation.animation;
+}

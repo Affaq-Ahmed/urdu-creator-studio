@@ -80,3 +80,5 @@ Run 3 (targeted), review 1 on a717ebd: R2-B1..B3 verified fixed; BLOCKED on 2 fi
 Final: fixed R1-B1 open sheet's animation switched when the setting resolved (Android recreates the dialog; ReactModalHostView.kt createNewDialog) — animation fixed per opening — reduceMotion tests RED→GREEN
 Final: fixed R1-B2 verification counts misstated — recomputed from the three committed tables (+2,398: 84 letters, 2,314 unassigned; follow-up −56)
 Final: Ruling: New poster (mounted visible) always opens with a fade — the setting is read asynchronously and the open animation must not change — cost if wrong: that one sheet fades instead of sliding for people without Reduce Motion
+Run 3, review 2 on 89aa008: R1-B1 and R1-B2 verified fixed; BLOCKED on 1 low finding (run needs-human), confirmed and fixed test-first after the run:
+Final: fixed R2-B1 a closing sheet picked up the new setting (iOS applies the style before dismissing) — usePresentedAnimation keeps the presented animation until the next opening — hook test RED→GREEN, suite 447/447

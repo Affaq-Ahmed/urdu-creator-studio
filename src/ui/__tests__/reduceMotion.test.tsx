@@ -1,8 +1,8 @@
 import { AccessibilityInfo } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, renderHook, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Sheet } from '../Sheet';
+import { Sheet, usePresentedAnimation } from '../Sheet';
 
 // Its own file so the module starts with the setting unknown, as on app launch.
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
@@ -58,4 +58,24 @@ test('reopening after the setting changed while no sheet was open does not slide
   await act(async () => resolve(true));
   expect(screen.getByTestId('sheet-modal').props.animationType).toBe('fade');
   spy.mockRestore();
+});
+
+test('closing keeps the animation the sheet opened with; the new setting applies on reopening (run 3 R2-B1)', async () => {
+  // Jest's Modal renders nothing while hidden, so the animation prop is checked on the hook itself.
+  // iOS keeps the native modal until dismissal ends and applies the transition style first.
+  const hook = await renderHook(({ visible, reduce }: { visible: boolean; reduce: boolean | null }) => usePresentedAnimation(visible, reduce), {
+    initialProps: { visible: false, reduce: null },
+  });
+  await hook.rerender({ visible: true, reduce: null });
+  expect(hook.result.current).toBe('fade');
+  await hook.rerender({ visible: true, reduce: false });
+  expect(hook.result.current).toBe('fade');
+  await hook.rerender({ visible: false, reduce: false });
+  expect(hook.result.current).toBe('fade');
+  await hook.rerender({ visible: true, reduce: false });
+  expect(hook.result.current).toBe('slide');
+  await hook.rerender({ visible: false, reduce: true });
+  expect(hook.result.current).toBe('slide');
+  await hook.rerender({ visible: true, reduce: true });
+  expect(hook.result.current).toBe('fade');
 });

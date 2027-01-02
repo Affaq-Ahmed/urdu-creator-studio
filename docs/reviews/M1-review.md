@@ -2,7 +2,7 @@
 
 **Run 1 `M1-20270101T075634Z-90507-31037`: BLOCKED after 2 of 2 reviews; resolved by the owner** ("owner approved fixing R2 findings and a new review run").
 **Run 2 `M1-20270101T165651Z-53499-14800`: BLOCKED after 2 of 2 reviews (status `needs-human`).** Review 1 on `bfc0059`: 6 findings, fixed in `8ee1423`. Review 2 on `8ee1423`: the six reproductions fixed; 3 new findings (two regressions from those fixes), all confirmed and fixed test-first after the run (below). No review has passed; A14 is open. The owner resolved run 2 and authorized a targeted run 3 (`docs/reviews/M1-run3-scope.md`).
-**Run 3 `M1-20270102T115240Z-92153-6935`: open.** Review 1 on `a717ebd` BLOCKED (2 findings, fixed below); one review remains.
+**Run 3 `M1-20270102T115240Z-92153-6935`: BLOCKED after 2 of 2 reviews (status `needs-human`).** Review 1 on `a717ebd`: R2-B1..B3 verified, 2 findings fixed. Review 2 on `89aa008`: both verified fixed; 1 low-severity finding (R2-B1), confirmed and fixed test-first after the run. No review has passed; A14 is open. The owner decides next.
 
 | Item | Result |
 | --- | --- |
@@ -67,6 +67,12 @@ Pre-review verification for run 3 (by the implementer; counts corrected after ru
 | R1-B2 | Verification counts misstated | Recomputed: +2,398 (84 letters, 2,314 unassigned), follow-up removed 56 | Counts corrected above |
 
 Deferred by the reviewer (outside the supported languages): Garay plus and minus signs U+10D8E/U+10D8F are Bidi_Class R in Unicode 17 but treated as not strong. Recorded in the backlog.
+
+## Run 3, review 2 (candidate `89aa008`): R1-B1 and R1-B2 verified fixed; 1 finding, confirmed, fixed after the run
+
+| Id | Finding | Confirmation | Fix |
+| --- | --- | --- | --- |
+| R2-B1 (low) | Closing a sheet could switch its animation fade → slide; iOS applies the new style before dismissing | The render-phase update re-rendered the hidden sheet, which took the latest setting | `usePresentedAnimation`: only opening picks up the setting; closing keeps the presented animation (hook test RED→GREEN) |
 
 ## Missing evidence (reported by the reviewer)
 
