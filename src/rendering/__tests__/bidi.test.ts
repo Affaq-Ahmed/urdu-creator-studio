@@ -74,9 +74,17 @@ describe('strong characters come from Unicode Bidi_Class (L, R, AL)', () => {
 describe('Arabic and Hebrew blocks default to rtl for letters newer than the table (R2-B1)', () => {
   test.each([
     ['Arabic Extended-C dal (Unicode 16)', '\u{10EC2} Hello'],
-    ['unassigned code point in the Arabic block default range', '\u{10EFB} Hello'],
+    ['code point still unassigned in Unicode 17 in the Arabic default range', '\u{10EC0} Hello'],
   ])('%s', (_label, text) => {
     expect(baseDirection(text, 'ltr')).toBe('rtl');
+  });
+
+  test.each([
+    ['Arabic pepet, a combining mark (Unicode 16)', '\u0897'],
+    ['Arabic symbol in the presentation-forms block (Unicode 16)', '\u{FBC3}'],
+    ['Garay digit (Unicode 16)', '\u{10D40}'],
+  ])('%s inside those ranges is not strong', (_label, prefix) => {
+    expect(baseDirection(`${prefix}Happy Birthday علی!`)).toBe('ltr');
   });
 
   test('a new emoji or symbol outside those ranges is not strong', () => {

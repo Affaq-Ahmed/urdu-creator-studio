@@ -126,3 +126,25 @@ describe('fallback agrees with Intl.Segmenter beyond the hand-picked cases', () 
     expect(failures.slice(0, 10)).toEqual([]);
   });
 });
+
+describe('supported languages (PRD: Urdu, Roman Urdu, English, emoji): fallback equals Intl.Segmenter', () => {
+  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const REPERTOIRE = [
+    ...range(0x0600, 0x06ff), // Arabic (Urdu letters, marks, digits, signs)
+    ...range(0x0750, 0x077f),
+    ...range(0x20, 0x7e), // Roman Urdu and English
+    ...range(0x0300, 0x036f), // Latin combining marks
+    0x200c, 0x200d, 0x200e, 0x200f, 0x2066, 0x2067, 0x2069, 0xfe0f, 0x20e3, 0x0d, 0x0a,
+    0x1f469, 0x1f466, 0x2764, 0x1f44d, 0x1f3fd, 0x1f1f5, 0x1f1f0, 0x1f3f4, 0xe0067, 0xe007f, 0xa9,
+  ];
+  test(`every pair of ${REPERTOIRE.length} code points`, () => {
+    const mismatches: string[] = [];
+    for (const a of REPERTOIRE) {
+      for (const b of REPERTOIRE) {
+        const s = String.fromCodePoint(a, b);
+        if (countGraphemesFallback(s) !== segmenterCount(s)) mismatches.push(JSON.stringify(s));
+      }
+    }
+    expect(mismatches.slice(0, 10)).toEqual([]);
+  });
+});

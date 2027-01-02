@@ -74,3 +74,5 @@ Final: fixed R2-B1 Arabic letter newer than Unicode 15.1 skipped — DerivedBidi
 Final: fixed R2-B2 Kirat Rai GCB=V missed — L/V/T jamo probed from ICU — grapheme tests RED→GREEN
 Final: fixed R2-B3 stale reduce-motion cache — each mount reads afresh, fades until known — reduceMotion tests RED→GREEN
 Final: Ruling: unassigned code points outside the RTL default ranges are not strong (DerivedBidiClass would say L) — keeps newer emoji and symbols neutral — cost if wrong: an LTR letter added after 15.1 leading a text falls through to the next strong character
+Run 3 pre-review verification: fixed the R2-B1 fix's regression (post-15.1 marks/digits/symbols in RTL default ranges were strong RTL) — defaults limited to Unicode 17 letters and unassigned code points — bidi tests RED→GREEN; supported-language all-pairs grapheme test added (characterisation; mutation-checked against a broken GB9)
+Final: Ruling: Unicode limits outside the supported languages are backlog, not blockers — owner's run-3 scope and A6 wording (Urdu marks and emoji) — cost if wrong: a rare script miscounted on a runtime without Intl.Segmenter

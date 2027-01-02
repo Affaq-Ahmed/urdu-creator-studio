@@ -1,7 +1,7 @@
 # M1 independent implementation review
 
 **Run 1 `M1-20270101T075634Z-90507-31037`: BLOCKED after 2 of 2 reviews; resolved by the owner** ("owner approved fixing R2 findings and a new review run").
-**Run 2 `M1-20270101T165651Z-53499-14800`: BLOCKED after 2 of 2 reviews (status `needs-human`).** Review 1 on `bfc0059`: 6 findings, fixed in `8ee1423`. Review 2 on `8ee1423`: the six reproductions fixed; 3 new findings (two regressions from those fixes), all confirmed and fixed test-first after the run (below). No review has passed; A14 is open. A human decides next.
+**Run 2 `M1-20270101T165651Z-53499-14800`: BLOCKED after 2 of 2 reviews (status `needs-human`).** Review 1 on `bfc0059`: 6 findings, fixed in `8ee1423`. Review 2 on `8ee1423`: the six reproductions fixed; 3 new findings (two regressions from those fixes), all confirmed and fixed test-first after the run (below). No review has passed; A14 is open. The owner resolved run 2 and authorized a targeted run 3 (`docs/reviews/M1-run3-scope.md`).
 
 | Item | Result |
 | --- | --- |
@@ -55,6 +55,8 @@ Each finding was reproduced from the code and fixed with a failing test first. T
 | R2-B1 | An Arabic letter newer than the bidi table (U+10EC2) was skipped | Python's Unicode 15.1 leaves it unassigned | Unassigned code points take DerivedBidiClass's R/AL default ranges; elsewhere they stay not strong, so new emoji don't become LTR |
 | R2-B2 | Kirat Rai text at exactly 200 clusters was rejected by the fallback | GCB=V hard-coded to the Hangul ranges; U+16D63, U+16D67–U+16D6A missed | L, V, T jamo probed from ICU like the other properties; the reported case and Kirat Rai in the random test |
 | R2-B3 | Reopening a sheet after turning Reduce Motion on could slide | The shared cached value went stale while no sheet was listening | No cache: each mount fades until its own read returns |
+
+Pre-review verification for run 3 (by the implementer): the R2-B1 fix had itself made 55 marks, digits and symbols added after Unicode 15.1 strong RTL (for example U+0897, U+FBC3); the defaults now apply only to Unicode 17 letters and still-unassigned code points (tests RED→GREEN). After that, the only bidi changes since `8ee1423` are 84 newer letters and unassigned code points becoming RTL. The grapheme fallback equals Intl.Segmenter on all 559,504 pairs of a 748-code-point supported-language repertoire and 300,000 random strings from it (0 mismatches); a smaller all-pairs test is in the suite and fails when GB9 is broken.
 
 ## Missing evidence (reported by the reviewer)
 
