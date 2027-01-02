@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,17 +8,28 @@ import { useReduceMotion } from './useReduceMotion';
 
 type Props = { visible: boolean; title: string; onClose: () => void; children: ReactNode };
 
-/** Modal bottom sheet (no library): scrim closes it, back closes it, cross-fades under reduce motion (and before that setting is known). */
+/** Modal bottom sheet (no library): scrim closes it, back closes it, cross-fades under reduce motion (and before that setting is known); the animation is fixed per opening. */
 export function Sheet({ visible, title, onClose, children }: Props) {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
+  const wanted: 'slide' | 'fade' = reduceMotion === false ? 'slide' : 'fade';
+  // One presentation, one animation: it is fixed when the sheet opens, because changing it on an open
+  // modal makes Android dismiss and re-show the dialog. The setting applies from the next opening.
+  const [presentation, setPresentation] = useState({ visible, animation: wanted });
+  let animation = presentation.animation;
+  if (visible !== presentation.visible) {
+    animation = visible ? wanted : presentation.animation;
+    setPresentation({ visible, animation });
+  } else if (!visible) {
+    animation = wanted;
+  }
   const insets = useSafeAreaInsets();
   return (
     <Modal
       testID="sheet-modal"
       visible={visible}
       transparent
-      animationType={reduceMotion === false ? 'slide' : 'fade'}
+      animationType={animation}
       onRequestClose={onClose}
       statusBarTranslucent
     >

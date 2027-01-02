@@ -2,6 +2,7 @@
 
 **Run 1 `M1-20270101T075634Z-90507-31037`: BLOCKED after 2 of 2 reviews; resolved by the owner** ("owner approved fixing R2 findings and a new review run").
 **Run 2 `M1-20270101T165651Z-53499-14800`: BLOCKED after 2 of 2 reviews (status `needs-human`).** Review 1 on `bfc0059`: 6 findings, fixed in `8ee1423`. Review 2 on `8ee1423`: the six reproductions fixed; 3 new findings (two regressions from those fixes), all confirmed and fixed test-first after the run (below). No review has passed; A14 is open. The owner resolved run 2 and authorized a targeted run 3 (`docs/reviews/M1-run3-scope.md`).
+**Run 3 `M1-20270102T115240Z-92153-6935`: open.** Review 1 on `a717ebd` BLOCKED (2 findings, fixed below); one review remains.
 
 | Item | Result |
 | --- | --- |
@@ -56,7 +57,16 @@ Each finding was reproduced from the code and fixed with a failing test first. T
 | R2-B2 | Kirat Rai text at exactly 200 clusters was rejected by the fallback | GCB=V hard-coded to the Hangul ranges; U+16D63, U+16D67–U+16D6A missed | L, V, T jamo probed from ICU like the other properties; the reported case and Kirat Rai in the random test |
 | R2-B3 | Reopening a sheet after turning Reduce Motion on could slide | The shared cached value went stale while no sheet was listening | No cache: each mount fades until its own read returns |
 
-Pre-review verification for run 3 (by the implementer): the R2-B1 fix had itself made 55 marks, digits and symbols added after Unicode 15.1 strong RTL (for example U+0897, U+FBC3); the defaults now apply only to Unicode 17 letters and still-unassigned code points (tests RED→GREEN). After that, the only bidi changes since `8ee1423` are 84 newer letters and unassigned code points becoming RTL. The grapheme fallback equals Intl.Segmenter on all 559,504 pairs of a 748-code-point supported-language repertoire and 300,000 random strings from it (0 mismatches); a smaller all-pairs test is in the suite and fails when GB9 is broken.
+Pre-review verification for run 3 (by the implementer; counts corrected after run 3 review 1): the R2-B1 fix had itself made 56 marks, digits, symbols and punctuation added after Unicode 15.1 strong RTL (for example U+0897, U+FBC3); the follow-up removes them, so the defaults apply only to Unicode 17 letters and still-unassigned code points (tests RED→GREEN). Net change to STRONG_RTL since `8ee1423`: 2,398 code points added (84 Unicode 17 letters, 2,314 unassigned), none removed; STRONG_LTR unchanged. The grapheme fallback equals Intl.Segmenter on all 559,504 pairs of a 748-code-point supported-language repertoire and 300,000 random strings from it (0 mismatches); a smaller all-pairs test (284,089 pairs) is in the suite and fails when GB9 is broken.
+
+## Run 3 (targeted, scope `docs/reviews/M1-run3-scope.md`), review 1 (candidate `a717ebd`): R2-B1..B3 verified fixed; 2 findings, both confirmed and fixed
+
+| Id | Finding | Confirmation | Fix |
+| --- | --- | --- | --- |
+| R1-B1 | A sheet opened while the setting was pending switched fade → slide when it resolved; Android recreates the dialog | `ReactModalHostView.kt` sets `createNewDialog` on any `animationType` change | The animation is fixed when the sheet opens and kept for that presentation; the setting applies from the next opening |
+| R1-B2 | Verification counts misstated | Recomputed: +2,398 (84 letters, 2,314 unassigned), follow-up removed 56 | Counts corrected above |
+
+Deferred by the reviewer (outside the supported languages): Garay plus and minus signs U+10D8E/U+10D8F are Bidi_Class R in Unicode 17 but treated as not strong. Recorded in the backlog.
 
 ## Missing evidence (reported by the reviewer)
 

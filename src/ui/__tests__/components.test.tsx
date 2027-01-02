@@ -1,7 +1,7 @@
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react-native';
 
 import { Button } from '../Button';
 import { Chip } from '../Chip';
@@ -182,22 +182,24 @@ describe('Sheet', () => {
   });
 
   test('slides normally and cross-fades when reduce motion is on (A12)', async () => {
+    // Opened the way the Export sheet is: mounted hidden, shown once the setting has been read.
     const spy = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled');
+    const exportSheet = (visible: boolean) => (
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet visible={visible} title="Export" onClose={noop}>
+          {null}
+        </Sheet>
+      </SafeAreaProvider>
+    );
     spy.mockResolvedValue(false);
-    const { unmount } = await render(
-      <Sheet visible title="Export" onClose={noop}>
-        {null}
-      </Sheet>,
-    );
+    const first = await rtlRender(exportSheet(false));
+    await first.rerender(exportSheet(true));
     expect(screen.getByTestId('sheet-modal').props.animationType).toBe('slide');
-    await unmount();
+    await first.unmount();
     spy.mockResolvedValue(true);
-    await render(
-      <Sheet visible title="Export" onClose={noop}>
-        {null}
-      </Sheet>,
-    );
-    await waitFor(() => expect(screen.getByTestId('sheet-modal').props.animationType).toBe('fade'));
+    const second = await rtlRender(exportSheet(false));
+    await second.rerender(exportSheet(true));
+    expect(screen.getByTestId('sheet-modal').props.animationType).toBe('fade');
     spy.mockRestore();
   });
 });
